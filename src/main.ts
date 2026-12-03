@@ -1,3 +1,6 @@
+import "@fontsource-variable/archivo";
+import "@fontsource/space-mono/latin-400.css";
+import "@fontsource/space-mono/latin-700.css";
 import {
   createIcons,
   BookOpen,
@@ -18,8 +21,10 @@ import {
   Sparkles,
   Search,
   X,
-  ChevronRight,
+  ArrowUpRight,
 } from "lucide";
+import { initGridBackground } from "./background";
+import { initPlusCursor } from "./cursor";
 
 interface LinkItem {
   title: string;
@@ -64,13 +69,13 @@ function renderLinks(links: LinkItem[]): string {
   return links
     .map(
       (link, i) => `
-      <a href="${link.url}" target="_blank" rel="noopener noreferrer" class="link-card" style="--i: ${i}" aria-label="${link.title}${link.desc ? ` — ${link.desc}` : ""}">
+      <a href="${link.url}" target="_blank" rel="noopener noreferrer" class="link-card" style="--i: ${i}; --tint: ${link.color ?? "#afcae8"}" aria-label="${link.title}${link.desc ? ` — ${link.desc}` : ""}">
         <span class="link-icon"><i data-lucide="${link.icon}"></i></span>
         <span class="link-body">
           <span class="link-text">${link.title}</span>
           ${link.desc ? `<span class="link-desc">${link.desc}</span>` : ""}
         </span>
-        <span class="link-arrow"><i data-lucide="chevron-right"></i></span>
+        <span class="link-arrow"><i data-lucide="arrow-up-right"></i></span>
       </a>
     `,
     )
@@ -124,6 +129,20 @@ function initSearch(total: number): void {
       input.blur();
     }
   });
+
+  document.addEventListener("keydown", (e) => {
+    const target = e.target as HTMLElement | null;
+    const typing =
+      target?.tagName === "INPUT" ||
+      target?.tagName === "TEXTAREA" ||
+      target?.isContentEditable;
+    if (e.key === "/" && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      e.preventDefault();
+      input.focus();
+      input.select();
+    }
+  });
+
   apply();
 }
 
@@ -138,25 +157,30 @@ async function init(): Promise<void> {
   try {
     const data = await loadLinks();
 
-app.innerHTML = `
+    app.innerHTML = `
       <div class="container">
         <header class="header">
-          ${renderAvatar(data.avatar, data.name)}
-          <h1 class="name">${data.name}</h1>
+          <div class="avatar-wrap">
+            ${renderAvatar(data.avatar, data.name)}
+          </div>
+          <h1 class="name" id="site-title"><span class="name-mark">${data.name}</span></h1>
           ${data.bio ? `<p class="bio">${data.bio}</p>` : ""}
         </header>
 
-        <div class="search" id="search">
-          <i data-lucide="search"></i>
-          <input id="search-input" type="search" placeholder="Buscar…" autocomplete="off" aria-label="Buscar enlaces" />
-          <button class="search-clear" id="search-clear" type="button" aria-label="Limpiar búsqueda"><i data-lucide="x"></i></button>
+        <div class="search-sticky">
+          <div class="search" id="search">
+            <i data-lucide="search"></i>
+            <input id="search-input" type="search" placeholder="Buscar…" autocomplete="off" aria-label="Buscar enlaces" aria-keyshortcuts="/" aria-controls="enlaces" />
+            <kbd class="search-kbd" aria-hidden="true">/</kbd>
+            <button class="search-clear" id="search-clear" type="button" aria-label="Limpiar búsqueda"><i data-lucide="x"></i></button>
+          </div>
         </div>
         <p class="count" id="count" aria-live="polite"></p>
 
-        <main class="links">
+        <main class="links" id="enlaces" aria-labelledby="site-title">
           ${renderLinks(data.links)}
         </main>
-        <div class="empty" id="empty">Sin resultados.<br />Probá con otra palabra.</div>
+        <div class="empty" id="empty" role="status">Sin resultados.<br />Probá con otra palabra.</div>
 
         <footer class="footer">
           ${renderFooter()}
@@ -184,7 +208,7 @@ app.innerHTML = `
         Sparkles,
         Search,
         X,
-        ChevronRight,
+        ArrowUpRight,
       },
     });
     initSearch(data.links.length);
@@ -194,4 +218,6 @@ app.innerHTML = `
   }
 }
 
+initGridBackground();
+initPlusCursor();
 init();

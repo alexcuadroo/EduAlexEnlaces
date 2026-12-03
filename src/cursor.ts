@@ -1,0 +1,72 @@
+const CONTENT_SELECTOR =
+  ".header, .search-sticky, .link-card, .empty, .footer, .count, .error, .skip-link";
+
+export function initPlusCursor(): void {
+  const cursor = document.getElementById("cursor-plus");
+  if (!cursor) return;
+
+  const finePointer = window.matchMedia("(pointer: fine)");
+  let x = -100;
+  let y = -100;
+  let visible = false;
+
+  const hide = (): void => {
+    if (!visible) return;
+    visible = false;
+    cursor.classList.remove("is-visible", "is-down");
+    document.body.classList.remove("cursor-plus-on");
+  };
+
+  const refresh = (): void => {
+    if (!finePointer.matches || x < 0 || y < 0) {
+      hide();
+      return;
+    }
+
+    const target = document.elementFromPoint(x, y);
+    const overBackground = target !== null && !target.closest(CONTENT_SELECTOR);
+
+    cursor.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+
+    if (overBackground) {
+      if (!visible) {
+        visible = true;
+        cursor.classList.add("is-visible");
+        document.body.classList.add("cursor-plus-on");
+      }
+    } else {
+      hide();
+    }
+  };
+
+  const handlePointerMove = (event: PointerEvent): void => {
+    if (event.pointerType === "touch") return;
+    x = event.clientX;
+    y = event.clientY;
+    refresh();
+  };
+
+  const handlePointerUp = (): void => {
+    cursor.classList.remove("is-down");
+  };
+
+  window.addEventListener("pointermove", handlePointerMove, { passive: true });
+  window.addEventListener(
+    "pointerdown",
+    () => {
+      if (visible) cursor.classList.add("is-down");
+    },
+    { passive: true },
+  );
+  window.addEventListener("pointerup", handlePointerUp, { passive: true });
+  window.addEventListener("pointercancel", handlePointerUp, { passive: true });
+  window.addEventListener("pointerout", (event) => {
+    if (!event.relatedTarget) hide();
+  }, { passive: true });
+  window.addEventListener("scroll", refresh, { passive: true });
+  window.addEventListener("resize", refresh);
+  window.addEventListener("blur", hide);
+  finePointer.addEventListener("change", () => {
+    if (!finePointer.matches) hide();
+  });
+}

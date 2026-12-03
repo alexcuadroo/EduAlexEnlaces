@@ -38,11 +38,22 @@
       name="twitter:image"
       content="https://res.cloudinary.com/drfdwvrzc/image/upload/v1772479942/og_qsqc1l.png"
     />
-    <link rel="icon" type="image/svg+xml" href="%VITE_FAVICON%" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
+    <div class="backdrop" aria-hidden="true">
+      <canvas id="grid-canvas"></canvas>
+      <div class="backdrop-glow"></div>
+    </div>
+    <a class="skip-link" href="#enlaces">Saltar a los enlaces</a>
+    <div class="cursor-plus" id="cursor-plus" aria-hidden="true">
+      <svg viewBox="0 0 24 24" focusable="false">
+        <path d="M12 3v18M3 12h18" stroke="#f6dc60" stroke-width="8" stroke-linecap="square" />
+        <path d="M12 3v18M3 12h18" stroke="#1b1b18" stroke-width="3.5" stroke-linecap="square" />
+      </svg>
+    </div>
     <div id="app"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>

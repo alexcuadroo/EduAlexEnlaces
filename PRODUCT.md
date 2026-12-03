@@ -20,10 +20,14 @@ Cada enlace: `title`, `url`, `icon` (lucide), `color` (tinte del icono), `desc`
 ## Identidad visual
 - Neobrutalismo con un único tema claro: fondo crema cuadriculado, superficies
   marfil, bordes negros y sombras sólidas sin desenfoque.
-- Acentos en amarillo, azul y verde pastel; títulos de peso fuerte.
-- Lista vertical en móvil y grilla uniforme de 2 columnas en desktop (≥640px).
-- Buscador con filtro instantáneo (insensible a tildes), estado vacío y contador.
-- Tipografía del sistema. Footer: `EduAlex · <año>`.
+- La grilla del fondo es interactiva: se curva con el puntero, ilumina la zona
+  con un halo amarillo, ondula al tocar y cambia el cursor a una cruz (+) sobre
+  el fondo. Respeta `prefers-reduced-motion`.
+- Acentos en amarillo, azul y verde pastel; cada enlace aporta un lomo de color.
+- Lista vertical en móvil, 2 columnas en tablet y 3 columnas en desktop (≥1120px).
+- Buscador sticky con filtro instantáneo (insensible a tildes), atajo `/`,
+  estado vacío y contador.
+- Tipografía Archivo (variable) y Space Mono para metadatos. Footer: `EduAlex · <año>`.
 ## Restricciones
 - No agregar copy ni claims nuevos sin pedirlo; los textos viven en `links.json`.
 - Mobile intocable en espíritu: simple, rápido, pulgar-amigable.
