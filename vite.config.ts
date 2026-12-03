@@ -2,8 +2,27 @@ import { defineConfig, type Plugin } from 'vite'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { renderPage, type LinksData } from './src/render.ts'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
+const APP_PLACEHOLDER = '<!--app-content-->'
+
+function readLinksData(): LinksData {
+  const jsonPath = path.resolve(__dirname, 'public/links.json')
+  if (!fs.existsSync(jsonPath)) {
+    throw new Error(`No se encontró links.json en ${jsonPath}`)
+  }
+
+  const data = JSON.parse(fs.readFileSync(jsonPath, 'utf-8')) as LinksData
+  if (!data || typeof data.name !== 'string' || !Array.isArray(data.links)) {
+    throw new Error('links.json no tiene una estructura válida')
+  }
+  return data
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
 
 function reorderLinksPlugin(): Plugin {
   return {
@@ -47,7 +66,88 @@ function reorderLinksPlugin(): Plugin {
   }
 }
 
+function prerenderPlugin(): Plugin {
+  return {
+    name: 'prerender-links',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html) {
+        if (!html.includes(APP_PLACEHOLDER)) {
+          throw new Error(`Falta el placeholder ${APP_PLACEHOLDER} en index.html`)
+        }
+        return html.replace(APP_PLACEHOLDER, renderPage(readLinksData()))
+      },
+    },
+  }
+}
+
+interface AssetLike {
+  type: 'asset'
+  fileName: string
+  source: string | Uint8Array
+}
+
+function isAsset(entry: { type: string; fileName: string }): entry is AssetLike {
+  return entry.type === 'asset'
+}
+
+function sourceToString(source: string | Uint8Array): string {
+  return typeof source === 'string' ? source : Buffer.from(source).toString('utf8')
+}
+
+/**
+ * Inlines the build CSS into the HTML (removing a render-blocking request) and
+ * preloads the LCP font. Keeps JS as a separate, cacheable asset.
+ */
+function inlineCriticalAssetsPlugin(): Plugin {
+  return {
+    name: 'inline-critical-assets',
+    apply: 'build',
+    enforce: 'post',
+    generateBundle(_options, bundle) {
+      const assets = Object.values(bundle).filter(isAsset) as AssetLike[]
+      const htmlAsset = assets.find((asset) => asset.fileName.endsWith('.html'))
+      if (!htmlAsset) return
+
+      let html = sourceToString(htmlAsset.source)
+      const cssAsset = assets.find((asset) => asset.fileName.endsWith('.css'))
+
+      if (cssAsset) {
+        const css = sourceToString(cssAsset.source)
+        const linkPattern = new RegExp(
+          `<link[^>]*href="[^"]*${escapeRegExp(cssAsset.fileName)}"[^>]*>`,
+          'i',
+        )
+        if (linkPattern.test(html)) {
+          html = html.replace(
+            linkPattern,
+            `<style>${css.replace(/<\/style/gi, '<\\/style')}</style>`,
+          )
+          delete bundle[cssAsset.fileName]
+        }
+      }
+
+      const archivoFont = assets.find((asset) =>
+        /^assets\/archivo-latin-wght-normal-.*\.woff2$/.test(asset.fileName),
+      )
+      if (archivoFont) {
+        html = html.replace(
+          '</head>',
+          `  <link rel="preload" href="/${archivoFont.fileName}" as="font" type="font/woff2" crossorigin />\n  </head>`,
+        )
+      }
+
+      htmlAsset.source = html
+    },
+  }
+}
+
 export default defineConfig({
   build: { outDir: 'dist' },
-  plugins: [reorderLinksPlugin()],
+  plugins: [
+    reorderLinksPlugin(),
+    prerenderPlugin(),
+    inlineCriticalAssetsPlugin(),
+  ],
 })

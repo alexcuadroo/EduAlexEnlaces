@@ -9,8 +9,13 @@ export function initPlusCursor(): void {
   let x = -100;
   let y = -100;
   let visible = false;
+  let raf = 0;
 
   const hide = (): void => {
+    if (raf) {
+      cancelAnimationFrame(raf);
+      raf = 0;
+    }
     if (!visible) return;
     visible = false;
     cursor.classList.remove("is-visible", "is-down");
@@ -39,11 +44,19 @@ export function initPlusCursor(): void {
     }
   };
 
+  const scheduleRefresh = (): void => {
+    if (raf) return;
+    raf = requestAnimationFrame(() => {
+      raf = 0;
+      refresh();
+    });
+  };
+
   const handlePointerMove = (event: PointerEvent): void => {
     if (event.pointerType === "touch") return;
     x = event.clientX;
     y = event.clientY;
-    refresh();
+    scheduleRefresh();
   };
 
   const handlePointerUp = (): void => {
@@ -63,8 +76,8 @@ export function initPlusCursor(): void {
   window.addEventListener("pointerout", (event) => {
     if (!event.relatedTarget) hide();
   }, { passive: true });
-  window.addEventListener("scroll", refresh, { passive: true });
-  window.addEventListener("resize", refresh);
+  window.addEventListener("scroll", scheduleRefresh, { passive: true });
+  window.addEventListener("resize", scheduleRefresh);
   window.addEventListener("blur", hide);
   finePointer.addEventListener("change", () => {
     if (!finePointer.matches) hide();

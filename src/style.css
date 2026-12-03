@@ -20,8 +20,6 @@
   --font-sans: "Archivo Variable", "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "Space Mono", ui-monospace, "Cascadia Mono", monospace;
   --shadow: 5px 5px 0 var(--ink);
-  --glow-x: 50vw;
-  --glow-y: 50vh;
   font-family: var(--font-sans);
   color: var(--ink);
   background: var(--bg);
@@ -93,7 +91,7 @@ textarea {
   );
   mix-blend-mode: multiply;
   opacity: 0;
-  transform: translate3d(var(--glow-x), var(--glow-y), 0);
+  transform: translate3d(-100px, -100px, 0);
   transition: opacity 350ms ease;
   will-change: transform;
 }

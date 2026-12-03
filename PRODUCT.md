@@ -18,6 +18,8 @@ Cada enlace: `title`, `url`, `icon` (lucide), `color` (tinte del icono), `desc`
 (visible solo en desktop; mobile muestra solo título) y `category`.
 Cada categoría: `name`, `icon` (lucide), `color` (tinte del encabezado) y `pinned`
 (la categoría fijada, como "Destacado", siempre queda desplegada).
+En producción el build pre-renderiza `links.json` dentro de `index.html`; en
+desarrollo se sigue haciendo fetch para poder editar el JSON sin reiniciar.
 
 ## Identidad visual
 - Neobrutalismo con un único tema claro: fondo crema cuadriculado, superficies
@@ -33,6 +35,13 @@ Cada categoría: `name`, `icon` (lucide), `color` (tinte del encabezado) y `pinn
   estado vacío y contador.
 - Tipografía Archivo (variable) y Space Mono para metadatos. El año va en un badge
   diagonal sobre el encabezado (sin footer).
+
+## Rendimiento
+- Build con pre-render del contenido, CSS inline y fuentes de LCP precargadas.
+- Iconos Lucide inline en el HTML; el JS queda separado y cacheable.
+- Avatar optimizado a 192×192.
+- Grilla del fondo cacheada; durante el hover solo se redibuja la zona del puntero.
+  Los ripples de touch mantienen el redibujado completo por ser eventos cortos.
 ## Restricciones
 - No agregar copy ni claims nuevos sin pedirlo; los textos viven en `links.json`.
 - Mobile intocable en espíritu: simple, rápido, pulgar-amigable.

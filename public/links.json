@@ -1,5 +1,5 @@
 {
-  "avatar": "/perfil.jpg",
+  "avatar": "/perfil-192.jpg",
   "name": "Profe Alex",
   "bio": "Índice a mis herramientas y recursos.",
   "categories": [
@@ -75,14 +75,6 @@
       "category": "Destacado"
     },
     {
-      "title": "Álbum Histórico 1ra Ed.",
-      "url": "https://historicoalbumedualex.vercel.app",
-      "icon": "archive",
-      "color": "#84cc16",
-      "desc": "Historial completo de la primera edición del álbum.",
-      "category": "Aula"
-    },
-    {
       "title": "Blog",
       "url": "https://edualex.uy/blog",
       "icon": "newspaper",
@@ -118,7 +110,7 @@
       "title": "QR Studio",
       "url": "https://qr.edualex.uy/",
       "icon": "scan-line",
-      "color": "#fb923c",
+      "color": "#afcae8",
       "desc": "Generador de códigos QR personalizables.",
       "category": "Herramientas"
     },
