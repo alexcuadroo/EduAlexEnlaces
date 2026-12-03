@@ -2,118 +2,157 @@
   "avatar": "/perfil.jpg",
   "name": "Profe Alex",
   "bio": "Índice a mis herramientas y recursos.",
+  "categories": [
+    {
+      "name": "Destacado",
+      "icon": "star",
+      "color": "#f6dc60",
+      "pinned": true
+    },
+    {
+      "name": "Aula",
+      "icon": "graduation-cap",
+      "color": "#c9e5ca"
+    },
+    {
+      "name": "Herramientas",
+      "icon": "wrench",
+      "color": "#afcae8"
+    },
+    {
+      "name": "Servicios",
+      "icon": "server",
+      "color": "#e6d7f7"
+    }
+  ],
   "links": [
     {
       "title": "Recursos",
       "url": "https://recursos.edualex.uy/",
       "icon": "book-open",
       "color": "#818cf8",
-      "desc": "Material didáctico, guías y más para el aula."
+      "desc": "Material didáctico, guías y más para el aula.",
+      "category": "Destacado"
     },
     {
       "title": "Árbol de materiales",
       "url": "https://arbol.edualex.uy/",
       "icon": "git-branch",
       "color": "#8b5cf6",
-      "desc": "Organizá niveles, materiales y enlaces rápidamente."
+      "desc": "Organizá niveles, materiales y enlaces rápidamente.",
+      "category": "Destacado"
     },
     {
       "title": "QuizVerse",
       "url": "https://quiz.edualex.uy/",
       "icon": "help-circle",
       "color": "#22c55e",
-      "desc": "Cuestionarios interactivos para repasar contenidos potenciados por IA."
+      "desc": "Cuestionarios interactivos para repasar contenidos potenciados por IA.",
+      "category": "Destacado"
     },
     {
       "title": "DeCabeza",
       "url": "https://decabeza.edualex.uy/",
       "icon": "sparkles",
       "color": "#d946ef",
-      "desc": "Generador de imágenes, mapas conceptuales y fichas didácticas."
+      "desc": "Generador de imágenes, mapas conceptuales y fichas didácticas.",
+      "category": "Destacado"
     },
     {
       "title": "EduTools",
       "url": "https://tools.edualex.uy/",
       "icon": "wrench",
       "color": "#14b8a6",
-      "desc": "Generador de puzzles educativos, sencillo y con persistencia."
-    },
-    {
-      "title": "Ruleta Interactiva",
-      "url": "https://ruleta.devalex.lat/",
-      "icon": "shuffle",
-      "color": "#a855f7",
-      "desc": "Sorteá participantes al azar para actividades grupales."
-    },
-    {
-      "title": "GooUY",
-      "url": "https://goo.uy/",
-      "icon": "link",
-      "color": "#f59e0b",
-      "desc": "Acortador de enlaces simple."
-    },
-    {
-      "title": "QR Studio",
-      "url": "https://qr.edualex.uy/",
-      "icon": "scan-line",
-      "color": "#fb923c",
-      "desc": "Generador de códigos QR personalizables."
-    },
-    {
-      "title": "Sync All",
-      "url": "https://sync.edualex.uy/",
-      "icon": "refresh-cw",
-      "color": "#34d399",
-      "desc": "Sincronizá archivos y chats entre dispositivos al instante."
+      "desc": "Generador de puzzles educativos, sencillo y con persistencia.",
+      "category": "Destacado"
     },
     {
       "title": "Panel Docente",
       "url": "https://docente.edualex.uy/",
       "icon": "layout-dashboard",
       "color": "#f43f5e",
-      "desc": "Dashboard con herramientas para la gestión docente."
+      "desc": "Dashboard con herramientas para la gestión docente.",
+      "category": "Destacado"
     },
     {
       "title": "Álbum Histórico 1ra Ed.",
       "url": "https://historicoalbumedualex.vercel.app",
       "icon": "archive",
       "color": "#84cc16",
-      "desc": "Historial completo de la primera edición del álbum."
+      "desc": "Historial completo de la primera edición del álbum.",
+      "category": "Aula"
     },
     {
       "title": "Blog",
       "url": "https://edualex.uy/blog",
       "icon": "newspaper",
       "color": "#eab308",
-      "desc": "Artículos y publicaciones educativas."
+      "desc": "Artículos y publicaciones educativas.",
+      "category": "Aula"
     },
     {
       "title": "REA",
       "url": "https://edualex.uy/rea",
       "icon": "file-text",
       "color": "#38bdf8",
-      "desc": "Recursos Educativos Abiertos para descargar."
+      "desc": "Recursos Educativos Abiertos para descargar.",
+      "category": "Aula"
+    },
+    {
+      "title": "Ruleta Interactiva",
+      "url": "https://ruleta.devalex.lat/",
+      "icon": "shuffle",
+      "color": "#a855f7",
+      "desc": "Sorteá participantes al azar para actividades grupales.",
+      "category": "Herramientas"
+    },
+    {
+      "title": "GooUY",
+      "url": "https://goo.uy/",
+      "icon": "link",
+      "color": "#f59e0b",
+      "desc": "Acortador de enlaces simple.",
+      "category": "Herramientas"
+    },
+    {
+      "title": "QR Studio",
+      "url": "https://qr.edualex.uy/",
+      "icon": "scan-line",
+      "color": "#fb923c",
+      "desc": "Generador de códigos QR personalizables.",
+      "category": "Herramientas"
+    },
+    {
+      "title": "Sync All",
+      "url": "https://sync.edualex.uy/",
+      "icon": "refresh-cw",
+      "color": "#34d399",
+      "desc": "Sincronizá archivos y chats entre dispositivos al instante.",
+      "category": "Herramientas"
     },
     {
       "title": "Status",
       "url": "https://status.edualex.uy/",
       "icon": "activity",
       "color": "#10b981",
-      "desc": "Estado y monitoreo de todos los servicios."
+      "desc": "Estado y monitoreo de todos los servicios.",
+      "category": "Servicios"
     },
     {
       "title": "EduAlex Auth",
       "url": "https://auth.edualex.uy/",
       "icon": "link",
       "color": "#afcae8",
-      "desc": "Autenticación, una cuenta, todo edualex"
+      "desc": "Autenticación, una cuenta, todo edualex",
+      "category": "Servicios"
     },
     {
       "title": "Contacto",
       "url": "https://contacto.edualex.uy/",
       "icon": "mail",
       "color": "#06b6d4",
-      "desc": "Formulario de contacto y consultas."
+      "desc": "Formulario de contacto y consultas.",
+      "category": "Servicios"
     }
   ]
 }

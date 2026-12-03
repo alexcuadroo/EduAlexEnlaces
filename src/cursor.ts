@@ -1,5 +1,5 @@
 const CONTENT_SELECTOR =
-  ".header, .search-sticky, .link-card, .empty, .footer, .count, .error, .skip-link";
+  ".header, .search-sticky, .categories, .link-card, .empty, .count, .error, .skip-link";
 
 export function initPlusCursor(): void {
   const cursor = document.getElementById("cursor-plus");

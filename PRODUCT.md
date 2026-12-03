@@ -13,9 +13,11 @@ a menudo con una mano en el aula. Español (es-UY).
 Que el visitante encuentre y toque el enlace que busca en segundos.
 
 ## Contenido
-Fuente de verdad: `public/links.json` (`avatar`, `name`, `bio`, `links`).
+Fuente de verdad: `public/links.json` (`avatar`, `name`, `bio`, `categories`, `links`).
 Cada enlace: `title`, `url`, `icon` (lucide), `color` (tinte del icono), `desc`
-(visible solo en desktop; mobile muestra solo título).
+(visible solo en desktop; mobile muestra solo título) y `category`.
+Cada categoría: `name`, `icon` (lucide), `color` (tinte del encabezado) y `pinned`
+(la categoría fijada, como "Destacado", siempre queda desplegada).
 
 ## Identidad visual
 - Neobrutalismo con un único tema claro: fondo crema cuadriculado, superficies
@@ -25,9 +27,12 @@ Cada enlace: `title`, `url`, `icon` (lucide), `color` (tinte del icono), `desc`
   el fondo. Respeta `prefers-reduced-motion`.
 - Acentos en amarillo, azul y verde pastel; cada enlace aporta un lomo de color.
 - Lista vertical en móvil, 2 columnas en tablet y 3 columnas en desktop (≥1120px).
+- Categorías en acordeón: se despliegan al pasar el mouse o al tocar; "Destacado"
+  queda siempre abierta. Al buscar, se abren solo las categorías con resultados.
 - Buscador sticky con filtro instantáneo (insensible a tildes), atajo `/`,
   estado vacío y contador.
-- Tipografía Archivo (variable) y Space Mono para metadatos. Footer: `EduAlex · <año>`.
+- Tipografía Archivo (variable) y Space Mono para metadatos. El año va en un badge
+  diagonal sobre el encabezado (sin footer).
 ## Restricciones
 - No agregar copy ni claims nuevos sin pedirlo; los textos viven en `links.json`.
 - Mobile intocable en espíritu: simple, rápido, pulgar-amigable.
