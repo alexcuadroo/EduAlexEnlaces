@@ -183,29 +183,33 @@ export function renderPage(data: LinksData): string {
 
   return `
     <div class="container">
-      <header class="header">
-        <span class="year-badge">${new Date().getFullYear()}</span>
-        <div class="avatar-wrap">
-          ${renderAvatar(data.avatar, data.name)}
-        </div>
-        <h1 class="name" id="site-title"><span class="name-mark">${escapeHtml(data.name)}</span></h1>
-        ${data.bio ? `<p class="bio">${escapeHtml(data.bio)}</p>` : ""}
-      </header>
+      <aside class="sidebar" aria-label="Perfil y búsqueda">
+        <header class="header">
+          <span class="year-badge">${new Date().getFullYear()}</span>
+          <div class="avatar-wrap">
+            ${renderAvatar(data.avatar, data.name)}
+          </div>
+          <h1 class="name" id="site-title"><span class="name-mark">${escapeHtml(data.name)}</span></h1>
+          ${data.bio ? `<p class="bio">${escapeHtml(data.bio)}</p>` : ""}
+        </header>
 
-      <div class="search-sticky">
-        <div class="search" id="search">
-          ${renderIcon("search")}
-          <input id="search-input" type="search" placeholder="Buscar…" autocomplete="off" aria-label="Buscar enlaces" aria-keyshortcuts="/" aria-controls="enlaces" />
-          <kbd class="search-kbd" aria-hidden="true">/</kbd>
-          <button class="search-clear" id="search-clear" type="button" aria-label="Limpiar búsqueda">${renderIcon("x")}</button>
+        <div class="search-sticky">
+          <div class="search" id="search">
+            ${renderIcon("search")}
+            <input id="search-input" type="search" placeholder="Buscar…" autocomplete="off" aria-label="Buscar enlaces" aria-keyshortcuts="/" aria-controls="enlaces" />
+            <kbd class="search-kbd" aria-hidden="true">/</kbd>
+            <button class="search-clear" id="search-clear" type="button" aria-label="Limpiar búsqueda">${renderIcon("x")}</button>
+          </div>
         </div>
+        <p class="count" id="count" aria-live="polite"></p>
+      </aside>
+
+      <div class="content">
+        <main class="categories" id="enlaces" aria-labelledby="site-title">
+          ${renderCategories(groups)}
+        </main>
+        <div class="empty" id="empty" role="status">Sin resultados.<br />Probá con otra palabra.</div>
       </div>
-      <p class="count" id="count" aria-live="polite"></p>
-
-      <main class="categories" id="enlaces" aria-labelledby="site-title">
-        ${renderCategories(groups)}
-      </main>
-      <div class="empty" id="empty" role="status">Sin resultados.<br />Probá con otra palabra.</div>
     </div>
   `;
 }

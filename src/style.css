@@ -16,7 +16,7 @@
   --blue: #afcae8;
   --green: #c9e5ca;
   --focus: #245d97;
-  --container: 1240px;
+  --container: 1600px;
   --font-sans: "Archivo Variable", "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "Space Mono", ui-monospace, "Cascadia Mono", monospace;
   --shadow: 5px 5px 0 var(--ink);
@@ -167,6 +167,10 @@ body.cursor-plus-on {
   width: 100%;
   max-width: var(--container);
   margin-inline: auto;
+}
+
+.content {
+  min-width: 0;
 }
 
 .skip-link {
@@ -830,11 +834,71 @@ button.category-head:active {
   }
 }
 
-@media (min-width: 1120px) {
+@media (min-width: 1024px) {
+  #app {
+    padding: 44px 30px 48px;
+  }
+
+  .container {
+    display: grid;
+    grid-template-columns: minmax(260px, 320px) minmax(0, 1fr);
+    align-items: start;
+    gap: clamp(32px, 4vw, 64px);
+  }
+
+  .sidebar {
+    position: sticky;
+    top: 28px;
+    min-width: 0;
+  }
+
+  .header {
+    margin-bottom: 32px;
+    padding: 36px 26px 38px;
+  }
+
+  .avatar-wrap {
+    width: 82px;
+    height: 82px;
+    margin-bottom: 18px;
+  }
+
+  .name {
+    font-size: clamp(36px, 3.2vw, 48px);
+  }
+
+  .bio {
+    font-size: 14px;
+  }
+
+  .links {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+  }
+
+  .link-card {
+    min-height: 104px;
+    padding: 16px 14px 16px 20px;
+  }
+}
+
+@media (min-width: 1200px) {
   #app {
     padding: 52px 36px 48px;
   }
 
+  .container {
+    grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 1500px) {
+  :root {
+    --container: 1720px;
+  }
+}
+
+@media (min-width: 1680px) {
   .links {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 20px;
@@ -843,16 +907,6 @@ button.category-head:active {
   .link-card {
     min-height: 112px;
     padding: 18px 16px 18px 23px;
-  }
-
-  .search-sticky {
-    top: 18px;
-  }
-}
-
-@media (min-width: 1500px) {
-  :root {
-    --container: 1320px;
   }
 }
 
@@ -986,6 +1040,13 @@ button.category-head:active {
     width: 30px;
     height: 30px;
     flex-basis: 30px;
+  }
+}
+
+@media (min-width: 640px) and (max-width: 1023px) {
+  .sidebar {
+    max-width: 860px;
+    margin-inline: auto;
   }
 }
 
