@@ -75,31 +75,6 @@ textarea {
   height: 100%;
 }
 
-.backdrop-glow {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 560px;
-  height: 560px;
-  margin: -280px 0 0 -280px;
-  border-radius: 50%;
-  background: radial-gradient(
-    circle,
-    rgba(246, 220, 96, 0.52) 0%,
-    rgba(246, 220, 96, 0.2) 44%,
-    rgba(246, 220, 96, 0) 72%
-  );
-  mix-blend-mode: multiply;
-  opacity: 0;
-  transform: translate3d(-100px, -100px, 0);
-  transition: opacity 350ms ease;
-  will-change: transform;
-}
-
-body.pointer-active .backdrop-glow {
-  opacity: 1;
-}
-
 .cursor-plus {
   position: fixed;
   top: 0;
@@ -799,12 +774,15 @@ button.category-head:active {
 
   .category {
     border: 3px solid var(--ink);
+    border-top: 0;
+    isolation: isolate;
     background: var(--paper);
     box-shadow: 5px 5px 0 var(--ink);
   }
 
   .category-head {
     border: 0;
+    border-top: 3px solid var(--ink);
     border-bottom: 3px solid transparent;
     background: var(--cat-tint);
     background: color-mix(in srgb, var(--cat-tint) 52%, var(--paper));
@@ -817,6 +795,12 @@ button.category-head:active {
   .category.is-open .category-head {
     border-bottom-color: var(--ink);
     background: color-mix(in srgb, var(--cat-tint) 68%, var(--paper));
+  }
+
+  .category.is-open .category-heading {
+    position: sticky;
+    top: 58px;
+    z-index: 10;
   }
 
   .category-head.is-static {
@@ -1065,6 +1049,10 @@ button.category-head:active {
     padding: 9px 11px;
   }
 
+  .category.is-open .category-heading {
+    top: 54px;
+  }
+
   .category-icon {
     width: 38px;
     height: 38px;
@@ -1202,9 +1190,5 @@ button.category-head:active {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
-  }
-
-  .backdrop-glow {
-    display: none;
   }
 }

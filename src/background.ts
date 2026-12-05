@@ -1,13 +1,16 @@
 const INK = "27, 27, 24";
+const BLUE = "36, 93, 151";
+const PAPER = "#eef6ff";
+const YELLOW = "#f6dc60";
+const TAU = Math.PI * 2;
+const PING_MS = 950;
+const LENS_ZOOM = 1.8;
 
-interface Ripple {
+interface Ping {
   x: number;
   y: number;
   start: number;
 }
-
-type OffsetFn = (x: number, y: number) => [number, number];
-type Bounds = { x: number; y: number; radius: number };
 
 const clamp = (value: number, min: number, max: number): number =>
   Math.min(max, Math.max(min, value));
@@ -19,7 +22,6 @@ export function initGridBackground(): void {
   const staticCtx = staticCanvas.getContext("2d");
   if (!canvas || !ctx || !staticCtx) return;
 
-  const glow = document.querySelector<HTMLElement>(".backdrop-glow");
   const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
   let reduced = motionQuery.matches;
 
@@ -31,13 +33,12 @@ export function initGridBackground(): void {
   let lastFrame = 0;
   let focus = 0;
   let targetFocus = 0;
+  let spin = 0;
 
   const pointer = { x: -9999, y: -9999, tx: -9999, ty: -9999 };
-  let ripples: Ripple[] = [];
+  let pings: Ping[] = [];
 
-  const warpRadius = (): number => (width < 640 ? 150 : 215);
-  const noOffset: OffsetFn = () => [0, 0];
-  const warpOffset = (now: number): OffsetFn => (x, y) => warp(x, y, now);
+  const lensRadius = (): number => (width < 640 ? 104 : 136);
 
   const measure = (): void => {
     width = window.innerWidth;
@@ -56,97 +57,22 @@ export function initGridBackground(): void {
     drawStaticGrid();
   };
 
-  const warp = (x: number, y: number, now: number): [number, number] => {
-    let ox = 0;
-    let oy = 0;
-
-    if (focus > 0.001) {
-      const radius = warpRadius();
-      const dx = x - pointer.x;
-      const dy = y - pointer.y;
-      const distance = Math.hypot(dx, dy);
-
-      if (distance < radius && distance > 0.5) {
-        const falloff = Math.sin((distance / radius) * Math.PI);
-        const push = 24 * falloff * focus;
-        ox += (dx / distance) * push;
-        oy += (dy / distance) * push;
-
-        const swirl =
-          Math.sin((x + y) * 0.018 + now * 0.0014) *
-          2.4 *
-          (1 - distance / radius) *
-          focus;
-        ox += (-dy / distance) * swirl;
-        oy += (dx / distance) * swirl;
-      }
-    }
-
-    for (const ripple of ripples) {
-      const age = (now - ripple.start) / 1000;
-      if (age > 1.5) continue;
-
-      const dx = x - ripple.x;
-      const dy = y - ripple.y;
-      const distance = Math.hypot(dx, dy);
-      if (distance < 0.5) continue;
-
-      const ring = age * 540;
-      const band = (distance - ring) / 72;
-      const strength =
-        15 * Math.exp(-band * band) * Math.pow(1 - age / 1.5, 2);
-
-      if (Math.abs(strength) > 0.05) {
-        ox += (dx / distance) * strength;
-        oy += (dy / distance) * strength;
-      }
-    }
-
-    return [ox, oy];
-  };
-
   const strokeGrid = (
     target: CanvasRenderingContext2D,
     step: number,
     alpha: number,
-    offset: OffsetFn,
-    bounds?: Bounds,
   ): void => {
-    const sample = 18;
-    const xMin = bounds ? bounds.x - bounds.radius - step : -step;
-    const xMax = bounds ? bounds.x + bounds.radius + step : width + step;
-    const yMin = bounds ? bounds.y - bounds.radius - step : -step;
-    const yMax = bounds ? bounds.y + bounds.radius + step : height + step;
-
     target.strokeStyle = `rgba(${INK}, ${alpha})`;
     target.beginPath();
 
-    const startX = Math.floor(xMin / step) * step;
-    for (let x = startX; x <= xMax; x += step) {
-      let first = true;
-      for (let y = yMin; y <= yMax; y += sample) {
-        const [ox, oy] = offset(x, y);
-        if (first) {
-          target.moveTo(x + ox, y + oy);
-          first = false;
-        } else {
-          target.lineTo(x + ox, y + oy);
-        }
-      }
+    for (let x = -step; x <= width + step; x += step) {
+      target.moveTo(x, -step);
+      target.lineTo(x, height + step);
     }
 
-    const startY = Math.floor(yMin / step) * step;
-    for (let y = startY; y <= yMax; y += step) {
-      let first = true;
-      for (let x = xMin; x <= xMax; x += sample) {
-        const [ox, oy] = offset(x, y);
-        if (first) {
-          target.moveTo(x + ox, y + oy);
-          first = false;
-        } else {
-          target.lineTo(x + ox, y + oy);
-        }
-      }
+    for (let y = -step; y <= height + step; y += step) {
+      target.moveTo(-step, y);
+      target.lineTo(width + step, y);
     }
 
     target.stroke();
@@ -154,8 +80,8 @@ export function initGridBackground(): void {
 
   const drawStaticGrid = (): void => {
     staticCtx.clearRect(0, 0, width, height);
-    strokeGrid(staticCtx, spacing, 0.068, noOffset);
-    strokeGrid(staticCtx, spacing * 5, 0.052, noOffset);
+    strokeGrid(staticCtx, spacing, 0.068);
+    strokeGrid(staticCtx, spacing * 5, 0.052);
   };
 
   const blitStaticGrid = (): void => {
@@ -163,87 +89,219 @@ export function initGridBackground(): void {
     ctx.drawImage(staticCanvas, 0, 0, width, height);
   };
 
-  const drawHotSpot = (now: number): void => {
-    if (focus < 0.01) return;
+  const drawLens = (): void => {
+    if (focus < 0.01 || pointer.x < -1000) return;
 
-    const radius = warpRadius();
-    const offset = warpOffset(now);
+    const radius = lensRadius() * (0.84 + 0.16 * focus);
+    const cx = pointer.x;
+    const cy = pointer.y;
+
+    ctx.save();
+    ctx.globalAlpha = clamp(focus, 0, 1);
+
+    // Hard offset shadow, like a sticker lifted off the paper.
+    ctx.fillStyle = `rgba(${INK}, 0.9)`;
+    ctx.beginPath();
+    ctx.arc(cx + 6, cy + 6, radius, 0, TAU);
+    ctx.fill();
 
     ctx.save();
     ctx.beginPath();
-    ctx.arc(pointer.x, pointer.y, radius * 1.02, 0, Math.PI * 2);
+    ctx.arc(cx, cy, radius, 0, TAU);
     ctx.clip();
-    strokeGrid(ctx, spacing, 0.15 * focus, offset, {
-      x: pointer.x,
-      y: pointer.y,
+
+    ctx.fillStyle = PAPER;
+    ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
+
+    const shade = ctx.createRadialGradient(
+      cx,
+      cy,
+      radius * 0.12,
+      cx,
+      cy,
       radius,
-    });
-    ctx.restore();
+    );
+    shade.addColorStop(0, "rgba(175, 202, 232, 0)");
+    shade.addColorStop(0.82, "rgba(175, 202, 232, 0.14)");
+    shade.addColorStop(1, "rgba(36, 93, 151, 0.3)");
+    ctx.fillStyle = shade;
+    ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
 
-    const startX = Math.ceil((pointer.x - radius) / spacing) * spacing;
-    const startY = Math.ceil((pointer.y - radius) / spacing) * spacing;
+    // Magnified grid: world lines are projected from the pointer's position.
+    const kMinX = Math.floor((cx - radius / LENS_ZOOM) / spacing);
+    const kMaxX = Math.ceil((cx + radius / LENS_ZOOM) / spacing);
 
-    for (let x = startX; x <= pointer.x + radius; x += spacing) {
-      for (let y = startY; y <= pointer.y + radius; y += spacing) {
-        const distance = Math.hypot(x - pointer.x, y - pointer.y);
-        if (distance > radius) continue;
+    for (let k = kMinX; k <= kMaxX; k++) {
+      const x = cx + (k * spacing - cx) * LENS_ZOOM;
+      if (x < cx - radius || x > cx + radius) continue;
 
-        const [ox, oy] = offset(x, y);
-        const strength = (1 - distance / radius) * focus;
+      const major = k % 5 === 0;
+      ctx.strokeStyle = `rgba(${BLUE}, ${major ? 0.66 : 0.38})`;
+      ctx.lineWidth = major ? 1.5 : 1;
+      ctx.beginPath();
+      ctx.moveTo(x, cy - radius);
+      ctx.lineTo(x, cy + radius);
+      ctx.stroke();
+    }
+
+    const kMinY = Math.floor((cy - radius / LENS_ZOOM) / spacing);
+    const kMaxY = Math.ceil((cy + radius / LENS_ZOOM) / spacing);
+
+    for (let k = kMinY; k <= kMaxY; k++) {
+      const y = cy + (k * spacing - cy) * LENS_ZOOM;
+      if (y < cy - radius || y > cy + radius) continue;
+
+      const major = k % 5 === 0;
+      ctx.strokeStyle = `rgba(${BLUE}, ${major ? 0.66 : 0.38})`;
+      ctx.lineWidth = major ? 1.5 : 1;
+      ctx.beginPath();
+      ctx.moveTo(cx - radius, y);
+      ctx.lineTo(cx + radius, y);
+      ctx.stroke();
+    }
+
+    // Dots on every intersection, like a printed drafting sheet.
+    ctx.fillStyle = `rgba(${BLUE}, 0.6)`;
+    for (let kx = kMinX; kx <= kMaxX; kx++) {
+      const x = cx + (kx * spacing - cx) * LENS_ZOOM;
+      if (x < cx - radius || x > cx + radius) continue;
+
+      for (let ky = kMinY; ky <= kMaxY; ky++) {
+        const y = cy + (ky * spacing - cy) * LENS_ZOOM;
+        if (y < cy - radius || y > cy + radius) continue;
 
         ctx.beginPath();
-        ctx.arc(x + ox, y + oy, 1 + strength * 1.7, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(${INK}, ${0.08 + strength * 0.24})`;
+        ctx.arc(x, y, 1.3, 0, TAU);
         ctx.fill();
       }
+    }
+
+    // Compass bezel: ticks turn as the lens travels.
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(spin);
+    ctx.strokeStyle = `rgba(${INK}, 0.55)`;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+
+    const tickRadius = radius - 10;
+    for (let i = 0; i < 48; i++) {
+      const angle = (i / 48) * TAU;
+      const length = i % 6 === 0 ? 9 : 4;
+      const cos = Math.cos(angle);
+      const sin = Math.sin(angle);
+      ctx.moveTo(cos * tickRadius, sin * tickRadius);
+      ctx.lineTo(cos * (tickRadius - length), sin * (tickRadius - length));
+    }
+    ctx.stroke();
+    ctx.restore();
+
+    // Coordinate plate, in the mono face of the house.
+    const label = `${Math.round(cx).toString().padStart(4, "0")} · ${Math.round(cy)
+      .toString()
+      .padStart(4, "0")}`;
+    ctx.font = '700 10px "Space Mono", ui-monospace, monospace';
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    const labelWidth = ctx.measureText(label).width;
+    const labelY = cy + radius - 17;
+
+    ctx.fillStyle = "rgba(234, 244, 255, 0.96)";
+    ctx.fillRect(cx - labelWidth / 2 - 5, labelY - 9, labelWidth + 10, 18);
+    ctx.strokeStyle = `rgba(${INK}, 0.32)`;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(cx - labelWidth / 2 - 5, labelY - 9, labelWidth + 10, 18);
+    ctx.fillStyle = `rgba(${INK}, 0.72)`;
+    ctx.fillText(label, cx, labelY + 0.5);
+
+    ctx.restore();
+
+    ctx.strokeStyle = `rgb(${INK})`;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius, 0, TAU);
+    ctx.stroke();
+
+    ctx.strokeStyle = `rgba(${INK}, 0.26)`;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius - 4.5, 0, TAU);
+    ctx.stroke();
+
+    const northX = cx;
+    const northY = cy - radius;
+    ctx.beginPath();
+    ctx.arc(northX, northY, 4.5, 0, TAU);
+    ctx.fillStyle = YELLOW;
+    ctx.fill();
+    ctx.strokeStyle = `rgb(${INK})`;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.save();
+    ctx.translate(cx + radius * 0.71, cy - radius * 0.71);
+    ctx.rotate(-0.1);
+    ctx.fillStyle = YELLOW;
+    ctx.strokeStyle = `rgb(${INK})`;
+    ctx.lineWidth = 2;
+    ctx.fillRect(-20, -11, 40, 22);
+    ctx.strokeRect(-20, -11, 40, 22);
+    ctx.fillStyle = `rgb(${INK})`;
+    ctx.font = '700 10px "Space Mono", ui-monospace, monospace';
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("×1.8", 0, 1);
+    ctx.restore();
+
+    ctx.restore();
+  };
+
+  const drawPings = (now: number): void => {
+    for (const ping of pings) {
+      const age = (now - ping.start) / PING_MS;
+      if (age >= 1) continue;
+
+      const eased = 1 - Math.pow(1 - age, 2);
+      const radius = 14 + eased * 168;
+      const alpha = (1 - age) * 0.55;
+
+      ctx.save();
+      ctx.translate(ping.x, ping.y);
+
+      ctx.strokeStyle = `rgba(${INK}, ${alpha})`;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([3, 9]);
+      ctx.beginPath();
+      ctx.arc(0, 0, radius, 0, TAU);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.strokeStyle = `rgba(${INK}, ${alpha * 0.8})`;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      for (let i = 0; i < 20; i++) {
+        const angle = age * 0.9 + (i / 20) * TAU;
+        const length = i % 5 === 0 ? 7 : 3;
+        const cos = Math.cos(angle);
+        const sin = Math.sin(angle);
+        ctx.moveTo(cos * (radius + 4), sin * (radius + 4));
+        ctx.lineTo(cos * (radius + 4 + length), sin * (radius + 4 + length));
+      }
+      ctx.stroke();
+
+      ctx.restore();
     }
   };
 
   const draw = (now: number): void => {
-    if (reduced || (focus < 0.01 && ripples.length === 0)) {
+    if (reduced || (focus < 0.01 && pings.length === 0)) {
       blitStaticGrid();
       return;
     }
 
-    // Ripples deform the grid beyond the pointer radius. Keep the full redraw
-    // for those short bursts (tap feedback) and use the local patch otherwise.
-    if (ripples.length > 0) {
-      ctx.clearRect(0, 0, width, height);
-      const offset = warpOffset(now);
-      strokeGrid(ctx, spacing, 0.068, offset);
-      strokeGrid(ctx, spacing * 5, 0.052, offset);
-      drawHotSpot(now);
-      return;
-    }
-
     blitStaticGrid();
-
-    const radius = warpRadius() + 2;
-    const offset = warpOffset(now);
-
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(pointer.x, pointer.y, radius, 0, Math.PI * 2);
-    ctx.clip();
-    ctx.clearRect(
-      pointer.x - radius,
-      pointer.y - radius,
-      radius * 2,
-      radius * 2,
-    );
-    strokeGrid(ctx, spacing, 0.068, offset, {
-      x: pointer.x,
-      y: pointer.y,
-      radius,
-    });
-    strokeGrid(ctx, spacing * 5, 0.052, offset, {
-      x: pointer.x,
-      y: pointer.y,
-      radius,
-    });
-    ctx.restore();
-
-    drawHotSpot(now);
+    drawLens();
+    drawPings(now);
   };
 
   const frame = (now: number): void => {
@@ -251,26 +309,26 @@ export function initGridBackground(): void {
     const delta = lastFrame ? clamp(now - lastFrame, 1, 48) : 16;
     lastFrame = now;
 
+    const previousX = pointer.x;
+    const previousY = pointer.y;
+
     const ease = 1 - Math.pow(0.8, delta / 16.67);
     pointer.x += (pointer.tx - pointer.x) * ease;
     pointer.y += (pointer.ty - pointer.y) * ease;
     focus += (targetFocus - focus) * clamp(delta / 105, 0.02, 0.4);
+    spin = (spin + Math.hypot(pointer.x - previousX, pointer.y - previousY) * 0.0045) % TAU;
 
-    if (ripples.length > 0) {
-      ripples = ripples.filter((ripple) => now - ripple.start < 1500);
+    if (pings.length > 0) {
+      pings = pings.filter((ping) => now - ping.start < PING_MS);
     }
 
     draw(now);
-
-    if (glow) {
-      glow.style.transform = `translate3d(${pointer.x.toFixed(1)}px, ${pointer.y.toFixed(1)}px, 0)`;
-    }
 
     const settling =
       Math.abs(pointer.tx - pointer.x) > 0.2 ||
       Math.abs(pointer.ty - pointer.y) > 0.2 ||
       Math.abs(targetFocus - focus) > 0.004 ||
-      ripples.length > 0;
+      pings.length > 0;
 
     if (settling) {
       raf = requestAnimationFrame(frame);
@@ -298,7 +356,6 @@ export function initGridBackground(): void {
     }
 
     targetFocus = 1;
-    document.body.classList.add("pointer-active");
     requestFrame();
   };
 
@@ -312,19 +369,17 @@ export function initGridBackground(): void {
 
     if (event.pointerType === "touch") {
       targetFocus = 0;
-      document.body.classList.remove("pointer-active");
     } else {
       engage(event);
     }
 
-    ripples.push({ x: event.clientX, y: event.clientY, start: performance.now() });
-    if (ripples.length > 4) ripples.shift();
+    pings.push({ x: event.clientX, y: event.clientY, start: performance.now() });
+    if (pings.length > 4) pings.shift();
     requestFrame();
   };
 
   const leave = (): void => {
     targetFocus = 0;
-    document.body.classList.remove("pointer-active");
     requestFrame();
   };
 
@@ -356,8 +411,7 @@ export function initGridBackground(): void {
       pointer.y = -9999;
       pointer.tx = -9999;
       pointer.ty = -9999;
-      ripples = [];
-      document.body.classList.remove("pointer-active");
+      pings = [];
       draw(performance.now());
     } else {
       draw(performance.now());
