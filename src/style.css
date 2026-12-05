@@ -478,7 +478,9 @@ input[type="search"]::-webkit-search-cancel-button {
   gap: 13px;
   padding: 11px 16px;
   border: 3px solid var(--ink);
-  background: color-mix(in srgb, var(--cat-tint) 30%, var(--paper));
+  /* Fallback for browsers without color-mix() (older Android/iOS). */
+  background: var(--cat-tint);
+  background: color-mix(in srgb, var(--cat-tint) 42%, var(--paper));
   box-shadow: 5px 5px 0 var(--ink);
   color: var(--ink);
   font: inherit;
@@ -503,12 +505,14 @@ button.category-head:active {
 }
 
 .category-head.is-static {
+  background: var(--cat-tint);
   background: color-mix(in srgb, var(--cat-tint) 36%, var(--paper));
 }
 
 @media (hover: hover) {
   button.category-head:hover {
-    background: color-mix(in srgb, var(--cat-tint) 50%, var(--paper));
+    background: var(--cat-tint);
+    background: color-mix(in srgb, var(--cat-tint) 55%, var(--paper));
     box-shadow: 7px 7px 0 var(--ink);
     transform: translate(-2px, -2px);
   }
@@ -777,6 +781,88 @@ button.category-head:active {
   }
 }
 
+/* Single-column layouts: each category reads as one block (header + content). */
+
+@media (max-width: 1023px) {
+  /* Let the sticky search travel with the whole page, not just the sidebar. */
+  .sidebar {
+    display: contents;
+  }
+
+  .search-sticky {
+    top: 0;
+  }
+
+  .categories {
+    gap: 22px;
+  }
+
+  .category {
+    border: 3px solid var(--ink);
+    background: var(--paper);
+    box-shadow: 5px 5px 0 var(--ink);
+  }
+
+  .category-head {
+    border: 0;
+    border-bottom: 3px solid transparent;
+    background: var(--cat-tint);
+    background: color-mix(in srgb, var(--cat-tint) 52%, var(--paper));
+    box-shadow: none;
+    transition:
+      background-color 160ms ease,
+      border-color 160ms ease;
+  }
+
+  .category.is-open .category-head {
+    border-bottom-color: var(--ink);
+    background: color-mix(in srgb, var(--cat-tint) 68%, var(--paper));
+  }
+
+  .category-head.is-static {
+    border-bottom-color: var(--ink);
+    background: color-mix(in srgb, var(--cat-tint) 68%, var(--paper));
+  }
+
+  /* The press feedback moves the whole block instead of detaching the head. */
+  button.category-head:hover {
+    background: color-mix(in srgb, var(--cat-tint) 52%, var(--paper));
+    box-shadow: none;
+    transform: none;
+  }
+
+  .category.is-open button.category-head:hover {
+    background: color-mix(in srgb, var(--cat-tint) 68%, var(--paper));
+  }
+
+  button.category-head:active {
+    box-shadow: none;
+    transform: none;
+  }
+
+  .category:has(button.category-head:active) {
+    box-shadow: 2px 2px 0 var(--ink);
+    transform: translate(3px, 3px);
+  }
+
+  .category-panel-inner {
+    background: var(--paper);
+    background: color-mix(in srgb, var(--cat-tint) 9%, var(--paper));
+  }
+
+  .category-grid {
+    padding: 18px 14px 16px;
+  }
+
+  .category .link-card {
+    box-shadow: 3px 3px 0 var(--ink);
+  }
+
+  .category .link-card:active {
+    box-shadow: 0 0 0 var(--ink);
+  }
+}
+
 /* Empty state */
 
 .empty {
@@ -949,7 +1035,7 @@ button.category-head:active {
   }
 
   .search-sticky {
-    top: 8px;
+    top: 0;
   }
 
   .search input {
@@ -970,7 +1056,7 @@ button.category-head:active {
   }
 
   .categories {
-    gap: 14px;
+    gap: 26px;
   }
 
   .category-head {
@@ -1011,7 +1097,7 @@ button.category-head:active {
 
   .category-grid {
     gap: 12px;
-    padding: 14px 0 4px;
+    padding: 14px 12px 16px;
   }
 
   .year-badge {
