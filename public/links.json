@@ -1,14 +1,7 @@
 {
   "avatar": "/perfil-192.jpg",
   "name": "Profe Alex",
-  "bio": "Índice a mis herramientas y recursos.",
   "categories": [
-    {
-      "name": "Destacado",
-      "icon": "star",
-      "color": "#f6dc60",
-      "pinned": true
-    },
     {
       "name": "Aula",
       "icon": "graduation-cap",
@@ -32,7 +25,7 @@
       "icon": "book-open",
       "color": "#818cf8",
       "desc": "Material didáctico, guías y más para el aula.",
-      "category": "Destacado"
+      "nav": true
     },
     {
       "title": "Árbol de materiales",
@@ -40,7 +33,7 @@
       "icon": "git-branch",
       "color": "#8b5cf6",
       "desc": "Organizá niveles, materiales y enlaces rápidamente.",
-      "category": "Destacado"
+      "category": "Aula"
     },
     {
       "title": "QuizVerse",
@@ -48,7 +41,7 @@
       "icon": "help-circle",
       "color": "#22c55e",
       "desc": "Cuestionarios interactivos para repasar contenidos potenciados por IA.",
-      "category": "Destacado"
+      "category": "Aula"
     },
     {
       "title": "DeCabeza",
@@ -56,7 +49,7 @@
       "icon": "sparkles",
       "color": "#d946ef",
       "desc": "Generador de imágenes, mapas conceptuales y fichas didácticas.",
-      "category": "Destacado"
+      "category": "Herramientas"
     },
     {
       "title": "EduTools",
@@ -64,7 +57,7 @@
       "icon": "wrench",
       "color": "#14b8a6",
       "desc": "Generador de puzzles educativos, sencillo y con persistencia.",
-      "category": "Destacado"
+      "category": "Herramientas"
     },
     {
       "title": "Panel Docente",
@@ -72,7 +65,7 @@
       "icon": "layout-dashboard",
       "color": "#f43f5e",
       "desc": "Dashboard con herramientas para la gestión docente.",
-      "category": "Destacado"
+      "nav": true
     },
     {
       "title": "Blog",

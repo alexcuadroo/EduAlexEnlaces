@@ -1,8 +1,8 @@
 const CONTENT_SELECTOR =
-  ".header, .search-sticky, .categories, .link-card, .empty, .count, .error, .skip-link";
+  ".topbar, .toolbar, .search, .categories, .link-card, .empty, .count, .error, .skip-link";
 
-export function initPlusCursor(): void {
-  const cursor = document.getElementById("cursor-plus");
+export function initCustomCursor(): void {
+  const cursor = document.getElementById("cursor-dot");
   if (!cursor) return;
 
   const finePointer = window.matchMedia("(pointer: fine)");
@@ -19,7 +19,7 @@ export function initPlusCursor(): void {
     if (!visible) return;
     visible = false;
     cursor.classList.remove("is-visible", "is-down");
-    document.body.classList.remove("cursor-plus-on");
+    document.body.classList.remove("cursor-dot-on");
   };
 
   const refresh = (): void => {
@@ -37,7 +37,7 @@ export function initPlusCursor(): void {
       if (!visible) {
         visible = true;
         cursor.classList.add("is-visible");
-        document.body.classList.add("cursor-plus-on");
+        document.body.classList.add("cursor-dot-on");
       }
     } else {
       hide();

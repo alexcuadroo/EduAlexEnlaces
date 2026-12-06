@@ -1,7 +1,7 @@
 import "@fontsource-variable/archivo";
 import "@fontsource/space-mono/latin-700.css";
 import { initGridBackground } from "./background";
-import { initPlusCursor } from "./cursor";
+import { initCustomCursor } from "./cursor";
 import { escapeHtml, normalize, renderPage, type LinksData } from "./render";
 
 async function loadLinks(): Promise<LinksData> {
@@ -10,6 +10,125 @@ async function loadLinks(): Promise<LinksData> {
   return res.json();
 }
 
+const NAV_SHRINK_RANGE = 180;
+
+/**
+ * The navbar shrink itself is a CSS scroll-driven animation. Browsers without
+ * `animation-timeline` get the same --nav-t (and reading progress --read-t)
+ * values driven from a rAF-throttled scroll listener, so the markup and CSS
+ * stay identical in both cases.
+ */
+function initTopbar(): void {
+  const root = document.documentElement;
+  const supportsScrollTimeline =
+    typeof CSS !== "undefined" &&
+    typeof CSS.supports === "function" &&
+    CSS.supports("animation-timeline: scroll()");
+
+  if (supportsScrollTimeline) return;
+
+  let frame = 0;
+
+  const update = (): void => {
+    frame = 0;
+    const max = root.scrollHeight - window.innerHeight;
+    const y = window.scrollY;
+    root.style.setProperty(
+      "--nav-t",
+      String(Math.min(1, Math.max(0, y / NAV_SHRINK_RANGE))),
+    );
+    root.style.setProperty(
+      "--read-t",
+      String(max > 0 ? Math.min(1, Math.max(0, y / max)) : 0),
+    );
+  };
+
+  const schedule = (): void => {
+    if (frame) return;
+    frame = requestAnimationFrame(update);
+  };
+
+  window.addEventListener("scroll", schedule, { passive: true });
+  window.addEventListener("resize", schedule, { passive: true });
+  if ("ResizeObserver" in window) {
+    new ResizeObserver(schedule).observe(document.body);
+  }
+  update();
+}
+
+/**
+ * Small screens hide the direct links behind a menu button. The panel is an
+ * overlay under the topbar, so it never changes the sticky offsets.
+ */
+function initNavMenu(): void {
+  const topbar = document.getElementById("topbar");
+  const toggle = document.getElementById("nav-toggle");
+  if (!topbar || !toggle) return;
+
+  const close = (): void => {
+    topbar.classList.remove("is-menu-open");
+    toggle.setAttribute("aria-expanded", "false");
+    toggle.setAttribute("aria-label", "Abrir accesos directos");
+  };
+
+  toggle.addEventListener("click", () => {
+    const open = !topbar.classList.contains("is-menu-open");
+    topbar.classList.toggle("is-menu-open", open);
+    toggle.setAttribute("aria-expanded", String(open));
+    toggle.setAttribute(
+      "aria-label",
+      open ? "Cerrar accesos directos" : "Abrir accesos directos",
+    );
+  });
+
+  topbar.addEventListener("click", (event) => {
+    if ((event.target as HTMLElement).closest("a")) close();
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") close();
+  });
+
+  document.addEventListener("click", (event) => {
+    if (!topbar.contains(event.target as Node)) close();
+  });
+
+  window.addEventListener(
+    "scroll",
+    () => {
+      if (window.scrollY > 24) close();
+    },
+    { passive: true },
+  );
+
+  const wide = window.matchMedia("(min-width: 768px)");
+  wide.addEventListener("change", () => {
+    if (wide.matches) close();
+  });
+}
+
+/** Show a navbar shortcut only while the original search is out of view. */
+function initSearchJump(): void {
+  const search = document.getElementById("search");
+  const topbar = document.getElementById("topbar");
+  const jump = document.getElementById("nav-search-jump");
+  if (!search || !topbar || !jump) return;
+
+  jump.addEventListener("click", () => {
+    const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      ? "auto"
+      : "smooth";
+    search.scrollIntoView({ behavior, block: "start" });
+  });
+
+  const observer = new IntersectionObserver(
+    ([entry]) => topbar.classList.toggle("search-away", !entry.isIntersecting),
+    { rootMargin: "-58px 0px 0px 0px" },
+  );
+  observer.observe(search);
+}
+
+/** Opens or closes a category section (aria + inert stay in sync). */
 function setCategoryOpen(section: HTMLElement, open: boolean): void {
   const pinned = section.dataset.pinned === "true";
   const isOpen = pinned || open;
@@ -91,15 +210,15 @@ function initCategories(): void {
 }
 
 function initSearch(): void {
-  const input = document.getElementById("search-input") as HTMLInputElement | null;
-  const wrap = document.getElementById("search") as HTMLElement | null;
+  const input = document.querySelector<HTMLInputElement>("[data-search-input]");
+  const wraps = Array.from(document.querySelectorAll<HTMLElement>(".search"));
   const count = document.getElementById("count") as HTMLElement | null;
   const empty = document.getElementById("empty") as HTMLElement | null;
-  const clear = document.getElementById("search-clear") as HTMLButtonElement | null;
-  if (!input || !wrap) return;
+  if (!input) return;
 
   const sections = Array.from(document.querySelectorAll<HTMLElement>(".category"));
   const total = document.querySelectorAll<HTMLElement>(".link-card").length;
+  let wasSearching = false;
 
   const apply = (): void => {
     const q = normalize(input.value.trim());
@@ -142,14 +261,16 @@ function initSearch(): void {
       if (searching) {
         if (sectionVisible > 0) setCategoryOpen(section, true);
       } else if (
+        wasSearching &&
         section.dataset.pinned !== "true" &&
         !section.contains(document.activeElement)
       ) {
-        setCategoryOpen(section, false);
+        setCategoryOpen(section, sections.indexOf(section) === 0);
       }
     }
 
-    wrap.classList.toggle("has-value", input.value.length > 0);
+    wasSearching = searching;
+
     empty?.classList.toggle("show", visible === 0);
     if (count) {
       count.textContent =
@@ -157,19 +278,30 @@ function initSearch(): void {
     }
   };
 
-  input.addEventListener("input", apply);
-  clear?.addEventListener("click", () => {
-    input.value = "";
-    input.focus();
+  const setValue = (value: string): void => {
+    input.value = value;
+    for (const wrap of wraps) {
+      wrap.classList.toggle("has-value", value.length > 0);
+    }
     apply();
-  });
+  };
+
+  input.addEventListener("input", () => setValue(input.value));
   input.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
-      input.value = "";
-      apply();
+      setValue("");
       input.blur();
     }
   });
+
+  for (const clear of Array.from(
+    document.querySelectorAll<HTMLButtonElement>("[data-search-clear]"),
+  )) {
+    clear.addEventListener("click", () => {
+      setValue("");
+      input.focus();
+    });
+  }
 
   document.addEventListener("keydown", (event) => {
     const target = event.target as HTMLElement | null;
@@ -190,7 +322,7 @@ function initSearch(): void {
     }
   });
 
-  apply();
+  setValue(input.value);
 }
 
 async function init(): Promise<void> {
@@ -213,10 +345,13 @@ async function init(): Promise<void> {
   const yearBadge = document.querySelector<HTMLElement>(".year-badge");
   if (yearBadge) yearBadge.textContent = String(new Date().getFullYear());
 
+  initTopbar();
+  initNavMenu();
+  initSearchJump();
   initCategories();
   initSearch();
 }
 
 initGridBackground();
-initPlusCursor();
+initCustomCursor();
 init();

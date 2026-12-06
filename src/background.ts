@@ -1,10 +1,6 @@
 const INK = "27, 27, 24";
-const BLUE = "36, 93, 151";
-const PAPER = "#eef6ff";
-const YELLOW = "#f6dc60";
 const TAU = Math.PI * 2;
 const PING_MS = 950;
-const LENS_ZOOM = 1.8;
 
 interface Ping {
   x: number;
@@ -33,12 +29,11 @@ export function initGridBackground(): void {
   let lastFrame = 0;
   let focus = 0;
   let targetFocus = 0;
-  let spin = 0;
 
   const pointer = { x: -9999, y: -9999, tx: -9999, ty: -9999 };
   let pings: Ping[] = [];
 
-  const lensRadius = (): number => (width < 640 ? 104 : 136);
+  const glowRadius = (): number => (width < 640 ? 190 : 270);
 
   const measure = (): void => {
     width = window.innerWidth;
@@ -89,169 +84,39 @@ export function initGridBackground(): void {
     ctx.drawImage(staticCanvas, 0, 0, width, height);
   };
 
-  const drawLens = (): void => {
+  const drawGlow = (): void => {
     if (focus < 0.01 || pointer.x < -1000) return;
 
-    const radius = lensRadius() * (0.84 + 0.16 * focus);
+    const radius = glowRadius() * (0.92 + 0.08 * focus);
     const cx = pointer.x;
     const cy = pointer.y;
 
     ctx.save();
     ctx.globalAlpha = clamp(focus, 0, 1);
 
-    // Hard offset shadow, like a sticker lifted off the paper.
-    ctx.fillStyle = `rgba(${INK}, 0.9)`;
-    ctx.beginPath();
-    ctx.arc(cx + 6, cy + 6, radius, 0, TAU);
-    ctx.fill();
-
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(cx, cy, radius, 0, TAU);
-    ctx.clip();
-
-    ctx.fillStyle = PAPER;
+    // A soft pool of paper light: the grid fades out under the pointer.
+    const light = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius);
+    light.addColorStop(0, "rgba(255, 253, 247, 0.86)");
+    light.addColorStop(0.5, "rgba(255, 253, 247, 0.5)");
+    light.addColorStop(0.82, "rgba(255, 253, 247, 0.15)");
+    light.addColorStop(1, "rgba(255, 253, 247, 0)");
+    ctx.fillStyle = light;
     ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
 
-    const shade = ctx.createRadialGradient(
+    // A whisper of blue at the edge, like a graphite sheen.
+    const sheen = ctx.createRadialGradient(
       cx,
       cy,
-      radius * 0.12,
+      radius * 0.55,
       cx,
       cy,
       radius,
     );
-    shade.addColorStop(0, "rgba(175, 202, 232, 0)");
-    shade.addColorStop(0.82, "rgba(175, 202, 232, 0.14)");
-    shade.addColorStop(1, "rgba(36, 93, 151, 0.3)");
-    ctx.fillStyle = shade;
+    sheen.addColorStop(0, "rgba(175, 202, 232, 0)");
+    sheen.addColorStop(0.82, "rgba(175, 202, 232, 0.09)");
+    sheen.addColorStop(1, "rgba(175, 202, 232, 0)");
+    ctx.fillStyle = sheen;
     ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
-
-    // Magnified grid: world lines are projected from the pointer's position.
-    const kMinX = Math.floor((cx - radius / LENS_ZOOM) / spacing);
-    const kMaxX = Math.ceil((cx + radius / LENS_ZOOM) / spacing);
-
-    for (let k = kMinX; k <= kMaxX; k++) {
-      const x = cx + (k * spacing - cx) * LENS_ZOOM;
-      if (x < cx - radius || x > cx + radius) continue;
-
-      const major = k % 5 === 0;
-      ctx.strokeStyle = `rgba(${BLUE}, ${major ? 0.66 : 0.38})`;
-      ctx.lineWidth = major ? 1.5 : 1;
-      ctx.beginPath();
-      ctx.moveTo(x, cy - radius);
-      ctx.lineTo(x, cy + radius);
-      ctx.stroke();
-    }
-
-    const kMinY = Math.floor((cy - radius / LENS_ZOOM) / spacing);
-    const kMaxY = Math.ceil((cy + radius / LENS_ZOOM) / spacing);
-
-    for (let k = kMinY; k <= kMaxY; k++) {
-      const y = cy + (k * spacing - cy) * LENS_ZOOM;
-      if (y < cy - radius || y > cy + radius) continue;
-
-      const major = k % 5 === 0;
-      ctx.strokeStyle = `rgba(${BLUE}, ${major ? 0.66 : 0.38})`;
-      ctx.lineWidth = major ? 1.5 : 1;
-      ctx.beginPath();
-      ctx.moveTo(cx - radius, y);
-      ctx.lineTo(cx + radius, y);
-      ctx.stroke();
-    }
-
-    // Dots on every intersection, like a printed drafting sheet.
-    ctx.fillStyle = `rgba(${BLUE}, 0.6)`;
-    for (let kx = kMinX; kx <= kMaxX; kx++) {
-      const x = cx + (kx * spacing - cx) * LENS_ZOOM;
-      if (x < cx - radius || x > cx + radius) continue;
-
-      for (let ky = kMinY; ky <= kMaxY; ky++) {
-        const y = cy + (ky * spacing - cy) * LENS_ZOOM;
-        if (y < cy - radius || y > cy + radius) continue;
-
-        ctx.beginPath();
-        ctx.arc(x, y, 1.3, 0, TAU);
-        ctx.fill();
-      }
-    }
-
-    // Compass bezel: ticks turn as the lens travels.
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.rotate(spin);
-    ctx.strokeStyle = `rgba(${INK}, 0.55)`;
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-
-    const tickRadius = radius - 10;
-    for (let i = 0; i < 48; i++) {
-      const angle = (i / 48) * TAU;
-      const length = i % 6 === 0 ? 9 : 4;
-      const cos = Math.cos(angle);
-      const sin = Math.sin(angle);
-      ctx.moveTo(cos * tickRadius, sin * tickRadius);
-      ctx.lineTo(cos * (tickRadius - length), sin * (tickRadius - length));
-    }
-    ctx.stroke();
-    ctx.restore();
-
-    // Coordinate plate, in the mono face of the house.
-    const label = `${Math.round(cx).toString().padStart(4, "0")} · ${Math.round(cy)
-      .toString()
-      .padStart(4, "0")}`;
-    ctx.font = '700 10px "Space Mono", ui-monospace, monospace';
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    const labelWidth = ctx.measureText(label).width;
-    const labelY = cy + radius - 17;
-
-    ctx.fillStyle = "rgba(234, 244, 255, 0.96)";
-    ctx.fillRect(cx - labelWidth / 2 - 5, labelY - 9, labelWidth + 10, 18);
-    ctx.strokeStyle = `rgba(${INK}, 0.32)`;
-    ctx.lineWidth = 1;
-    ctx.strokeRect(cx - labelWidth / 2 - 5, labelY - 9, labelWidth + 10, 18);
-    ctx.fillStyle = `rgba(${INK}, 0.72)`;
-    ctx.fillText(label, cx, labelY + 0.5);
-
-    ctx.restore();
-
-    ctx.strokeStyle = `rgb(${INK})`;
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.arc(cx, cy, radius, 0, TAU);
-    ctx.stroke();
-
-    ctx.strokeStyle = `rgba(${INK}, 0.26)`;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.arc(cx, cy, radius - 4.5, 0, TAU);
-    ctx.stroke();
-
-    const northX = cx;
-    const northY = cy - radius;
-    ctx.beginPath();
-    ctx.arc(northX, northY, 4.5, 0, TAU);
-    ctx.fillStyle = YELLOW;
-    ctx.fill();
-    ctx.strokeStyle = `rgb(${INK})`;
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    ctx.save();
-    ctx.translate(cx + radius * 0.71, cy - radius * 0.71);
-    ctx.rotate(-0.1);
-    ctx.fillStyle = YELLOW;
-    ctx.strokeStyle = `rgb(${INK})`;
-    ctx.lineWidth = 2;
-    ctx.fillRect(-20, -11, 40, 22);
-    ctx.strokeRect(-20, -11, 40, 22);
-    ctx.fillStyle = `rgb(${INK})`;
-    ctx.font = '700 10px "Space Mono", ui-monospace, monospace';
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText("×1.8", 0, 1);
-    ctx.restore();
 
     ctx.restore();
   };
@@ -262,32 +127,22 @@ export function initGridBackground(): void {
       if (age >= 1) continue;
 
       const eased = 1 - Math.pow(1 - age, 2);
-      const radius = 14 + eased * 168;
-      const alpha = (1 - age) * 0.55;
+      const radius = 10 + eased * 78;
+      const alpha = (1 - age) * 0.22;
 
       ctx.save();
       ctx.translate(ping.x, ping.y);
 
       ctx.strokeStyle = `rgba(${INK}, ${alpha})`;
-      ctx.lineWidth = 2;
-      ctx.setLineDash([3, 9]);
+      ctx.lineWidth = 1.4;
       ctx.beginPath();
       ctx.arc(0, 0, radius, 0, TAU);
       ctx.stroke();
-      ctx.setLineDash([]);
 
-      ctx.strokeStyle = `rgba(${INK}, ${alpha * 0.8})`;
-      ctx.lineWidth = 1.5;
+      ctx.fillStyle = `rgba(${INK}, ${0.16 * (1 - age)})`;
       ctx.beginPath();
-      for (let i = 0; i < 20; i++) {
-        const angle = age * 0.9 + (i / 20) * TAU;
-        const length = i % 5 === 0 ? 7 : 3;
-        const cos = Math.cos(angle);
-        const sin = Math.sin(angle);
-        ctx.moveTo(cos * (radius + 4), sin * (radius + 4));
-        ctx.lineTo(cos * (radius + 4 + length), sin * (radius + 4 + length));
-      }
-      ctx.stroke();
+      ctx.arc(0, 0, 2.5, 0, TAU);
+      ctx.fill();
 
       ctx.restore();
     }
@@ -300,7 +155,7 @@ export function initGridBackground(): void {
     }
 
     blitStaticGrid();
-    drawLens();
+    drawGlow();
     drawPings(now);
   };
 
@@ -309,14 +164,10 @@ export function initGridBackground(): void {
     const delta = lastFrame ? clamp(now - lastFrame, 1, 48) : 16;
     lastFrame = now;
 
-    const previousX = pointer.x;
-    const previousY = pointer.y;
-
     const ease = 1 - Math.pow(0.8, delta / 16.67);
     pointer.x += (pointer.tx - pointer.x) * ease;
     pointer.y += (pointer.ty - pointer.y) * ease;
     focus += (targetFocus - focus) * clamp(delta / 105, 0.02, 0.4);
-    spin = (spin + Math.hypot(pointer.x - previousX, pointer.y - previousY) * 0.0045) % TAU;
 
     if (pings.length > 0) {
       pings = pings.filter((ping) => now - ping.start < PING_MS);

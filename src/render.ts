@@ -1,5 +1,7 @@
 import { renderIcon } from "./icons.ts";
 
+const AUTH_URL = "https://auth.edualex.uy/";
+
 export interface LinkItem {
   title: string;
   url: string;
@@ -7,6 +9,8 @@ export interface LinkItem {
   color?: string;
   desc?: string;
   category?: string;
+  /** Promotes the link to the top navigation instead of the category list. */
+  nav?: boolean;
 }
 
 export interface CategoryItem {
@@ -19,12 +23,12 @@ export interface CategoryItem {
 export interface LinksData {
   avatar?: string;
   name: string;
-  bio?: string;
   categories?: CategoryItem[];
   links: LinkItem[];
 }
 
 interface CategoryGroup {
+  id: string;
   name: string;
   icon: string;
   color: string;
@@ -56,6 +60,12 @@ export function normalize(value: string): string {
     .replace(/[\u0300-\u036f]/g, "");
 }
 
+function slugify(value: string): string {
+  return normalize(value)
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
 function getInitials(name: string | undefined): string {
   if (!name) return "?";
   return name
@@ -74,6 +84,7 @@ function groupLinks(data: LinksData): CategoryGroup[] {
     const name = category.name?.trim();
     if (!name || groups.has(name)) continue;
     groups.set(name, {
+      id: `cat-${slugify(name)}`,
       name,
       icon: category.icon ?? "folder",
       color: category.color ?? "#afcae8",
@@ -83,10 +94,12 @@ function groupLinks(data: LinksData): CategoryGroup[] {
   }
 
   for (const link of data.links) {
+    if (link.nav) continue;
     const name = link.category?.trim() || "Todos";
     let group = groups.get(name);
     if (!group) {
       group = {
+        id: `cat-${slugify(name)}`,
         name,
         icon: "folder",
         color: "#afcae8",
@@ -98,26 +111,18 @@ function groupLinks(data: LinksData): CategoryGroup[] {
     group.links.push(link);
   }
 
-  const visible = Array.from(groups.values()).filter(
-    (group) => group.links.length > 0,
-  );
-
-  for (const group of visible) {
-    if (normalize(group.name) === "destacado") group.pinned = true;
-  }
-
-  if (visible.length > 0 && !visible.some((group) => group.pinned)) {
-    visible[0].pinned = true;
-  }
-
-  return visible;
+  return Array.from(groups.values()).filter((group) => group.links.length > 0);
 }
 
-function renderAvatar(avatar: string | undefined, name: string): string {
+function renderAvatar(
+  avatar: string | undefined,
+  name: string,
+  className: string,
+): string {
   if (avatar) {
-    return `<img src="${escapeHtml(avatar)}" alt="" class="avatar" fetchpriority="high" />`;
+    return `<img src="${escapeHtml(avatar)}" alt="" class="${className}" fetchpriority="high" />`;
   }
-  return `<div class="avatar initials">${escapeHtml(getInitials(name))}</div>`;
+  return `<div class="${className} initials">${escapeHtml(getInitials(name))}</div>`;
 }
 
 function renderLinks(links: LinkItem[]): string {
@@ -140,6 +145,7 @@ function renderLinks(links: LinkItem[]): string {
 function renderCategories(groups: CategoryGroup[]): string {
   return groups
     .map((group, index) => {
+      const open = group.pinned || index === 0;
       const headContent = `
         <span class="category-icon">${renderIcon(group.icon)}</span>
         <span class="category-name">${escapeHtml(group.name)}</span>
@@ -153,12 +159,12 @@ function renderCategories(groups: CategoryGroup[]): string {
 
       const head = group.pinned
         ? `<div class="category-head is-static" id="cat-head-${index}">${headContent}</div>`
-        : `<button type="button" class="category-head" id="cat-head-${index}" aria-expanded="false" aria-controls="cat-panel-${index}">${headContent}</button>`;
+        : `<button type="button" class="category-head" id="cat-head-${index}" aria-expanded="${open}" aria-controls="cat-panel-${index}">${headContent}</button>`;
 
       return `
-        <section class="category${group.pinned ? " is-pinned is-open" : ""}" data-category="${escapeHtml(group.name)}" data-total="${group.links.length}" style="--cat-tint: ${escapeHtml(group.color)}"${group.pinned ? ' data-pinned="true"' : ""}>
+        <section class="category${group.pinned ? " is-pinned" : ""}${open ? " is-open" : ""}" id="${group.id}" data-category="${escapeHtml(group.name)}" data-total="${group.links.length}" style="--cat-tint: ${escapeHtml(group.color)}"${group.pinned ? ' data-pinned="true"' : ""}>
           <h2 class="category-heading">${head}</h2>
-          <div class="category-panel" id="cat-panel-${index}" role="region" aria-labelledby="cat-head-${index}"${group.pinned ? "" : " inert"}>
+          <div class="category-panel" id="cat-panel-${index}" role="region" aria-labelledby="cat-head-${index}"${open ? "" : " inert"}>
             <div class="category-panel-inner">
               <div class="links category-grid">
                 ${renderLinks(group.links)}
@@ -169,6 +175,52 @@ function renderCategories(groups: CategoryGroup[]): string {
       `;
     })
     .join("");
+}
+
+function renderTopbar(data: LinksData): string {
+  const featured = data.links.filter((link) => link.nav);
+
+  const featuredLinks = featured
+    .map(
+      (link) => `
+        <a class="nav-pill nav-pill-out" href="${escapeHtml(link.url)}" target="_blank" rel="noopener noreferrer" style="--tint: ${escapeHtml(link.color ?? "#afcae8")}">
+          ${renderIcon(link.icon)}
+          <span>${escapeHtml(link.title)}</span>
+          ${renderIcon("arrow-up-right")}
+        </a>
+      `,
+    )
+    .join("");
+
+  return `
+    <header class="topbar" id="topbar">
+      <div class="topbar-inner">
+        <a class="brand" href="#top" aria-label="${escapeHtml(data.name)} — inicio">
+          ${renderAvatar(data.avatar, data.name, "brand-avatar")}
+          <h1 class="brand-name" id="site-title">${escapeHtml(data.name)}</h1>
+        </a>
+
+        <nav class="nav-main" id="nav-menu" aria-label="Accesos directos">
+          <button type="button" class="nav-search-jump" id="nav-search-jump" aria-label="Ir a la búsqueda" title="Ir a la búsqueda">${renderIcon("search")}</button>
+          <div class="nav-scroll">
+            ${featuredLinks}
+          </div>
+        </nav>
+
+        <div class="nav-actions">
+          <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="nav-menu" aria-label="Abrir accesos directos">
+            <span class="nav-toggle-open">${renderIcon("menu")}</span>
+            <span class="nav-toggle-close">${renderIcon("x")}</span>
+          </button>
+          <a class="nav-login" href="${AUTH_URL}" aria-label="Ingresar con EduAlex Auth">
+            <span class="nav-login-icon">${renderIcon("log-in")}</span>
+            <span class="nav-login-label">Ingresar</span>
+          </a>
+        </div>
+      </div>
+      <span class="topbar-progress" aria-hidden="true"></span>
+    </header>
+  `;
 }
 
 /**
@@ -182,34 +234,24 @@ export function renderPage(data: LinksData): string {
   }
 
   return `
-    <div class="container">
-      <aside class="sidebar" aria-label="Perfil y búsqueda">
-        <header class="header">
-          <span class="year-badge">${new Date().getFullYear()}</span>
-          <div class="avatar-wrap">
-            ${renderAvatar(data.avatar, data.name)}
-          </div>
-          <h1 class="name" id="site-title"><span class="name-mark">${escapeHtml(data.name)}</span></h1>
-          ${data.bio ? `<p class="bio">${escapeHtml(data.bio)}</p>` : ""}
-        </header>
+    ${renderTopbar(data)}
 
-        <div class="search-sticky">
-          <div class="search" id="search">
-            ${renderIcon("search")}
-            <input id="search-input" type="search" placeholder="Buscar…" autocomplete="off" aria-label="Buscar enlaces" aria-keyshortcuts="/" aria-controls="enlaces" />
-            <kbd class="search-kbd" aria-hidden="true">/</kbd>
-            <button class="search-clear" id="search-clear" type="button" aria-label="Limpiar búsqueda">${renderIcon("x")}</button>
-          </div>
+    <div class="page">
+      <div class="toolbar">
+        <div class="search" id="search">
+          ${renderIcon("search")}
+          <input id="search-input" data-search-input type="search" placeholder="Buscar…" autocomplete="off" aria-label="Buscar enlaces" aria-keyshortcuts="/" aria-controls="enlaces" />
+          <kbd class="search-kbd" aria-hidden="true">/</kbd>
+          <button class="search-clear" data-search-clear type="button" aria-label="Limpiar búsqueda">${renderIcon("x")}</button>
         </div>
-        <p class="count" id="count" aria-live="polite"></p>
-      </aside>
-
-      <div class="content">
-        <main class="categories" id="enlaces" aria-labelledby="site-title">
-          ${renderCategories(groups)}
-        </main>
-        <div class="empty" id="empty" role="status">Sin resultados.<br />Probá con otra palabra.</div>
       </div>
+
+      <p class="count" id="count" aria-live="polite"></p>
+
+      <main class="categories" id="enlaces" aria-labelledby="site-title">
+        ${renderCategories(groups)}
+      </main>
+      <div class="empty" id="empty" role="status">Sin resultados.<br />Probá con otra palabra.</div>
     </div>
   `;
 }

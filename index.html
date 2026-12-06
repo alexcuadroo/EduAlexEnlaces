@@ -40,15 +40,15 @@
 
     <link rel="stylesheet" href="/src/style.css" />
   </head>
-  <body>
+  <body id="top">
     <div class="backdrop" aria-hidden="true">
       <canvas id="grid-canvas"></canvas>
     </div>
     <a class="skip-link" href="#enlaces">Saltar a los enlaces</a>
-    <div class="cursor-plus" id="cursor-plus" aria-hidden="true">
+    <div class="cursor-dot" id="cursor-dot" aria-hidden="true">
       <svg viewBox="0 0 24 24" focusable="false">
-        <path d="M12 3v18M3 12h18" stroke="#f6dc60" stroke-width="8" stroke-linecap="square" />
-        <path d="M12 3v18M3 12h18" stroke="#1b1b18" stroke-width="3.5" stroke-linecap="square" />
+        <circle cx="12" cy="12" r="9" fill="none" stroke="#1b1b18" stroke-opacity="0.28" stroke-width="1.4" />
+        <circle cx="12" cy="12" r="3.8" fill="#f6dc60" stroke="#1b1b18" stroke-width="2" />
       </svg>
     </div>
     <div id="app"><!--app-content--></div>
