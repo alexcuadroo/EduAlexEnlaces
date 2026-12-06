@@ -81,7 +81,7 @@
       "icon": "layout-dashboard",
       "color": "#f43f5e",
       "desc": "Dashboard con herramientas para la gestión docente.",
-      "nav": true
+      "category": "Herramientas"
     },
     {
       "title": "Blog",
@@ -113,7 +113,8 @@
       "icon": "link",
       "color": "#f59e0b",
       "desc": "Acortador de enlaces simple.",
-      "category": "Herramientas"
+      "category": "Herramientas",
+      "nav": true
     },
     {
       "title": "QR Studio",
