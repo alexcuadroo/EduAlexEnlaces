@@ -9,7 +9,7 @@ export interface LinkItem {
   color?: string;
   desc?: string;
   category?: string;
-  /** Promotes the link to the top navigation instead of the category list. */
+  /** Muestra el link en la navegación superior. Si además tiene `category`, aparece también en el grid (y el buscador lo encuentra). */
   nav?: boolean;
 }
 
@@ -94,7 +94,9 @@ function groupLinks(data: LinksData): CategoryGroup[] {
   }
 
   for (const link of data.links) {
-    if (link.nav) continue;
+    // Con `nav` y `category` a la vez aparece en ambos: pill en el navbar
+    // y card en su categoría, así el buscador también lo encuentra.
+    if (link.nav && !link.category?.trim()) continue;
     const name = link.category?.trim() || "Todos";
     let group = groups.get(name);
     if (!group) {
