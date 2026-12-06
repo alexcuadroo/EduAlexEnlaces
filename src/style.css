@@ -45,6 +45,7 @@
 html {
   scroll-behavior: smooth;
   scroll-padding-top: calc(var(--topbar-h) + 14px);
+  scrollbar-gutter: stable;
 }
 ::selection {
   background: var(--yellow);
