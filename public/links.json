@@ -44,6 +44,22 @@
       "category": "Aula"
     },
     {
+      "title": "Forms",
+      "url": "https://forms.edualex.uy/",
+      "icon": "clipboard-list",
+      "color": "#f97316",
+      "desc": "Creá formularios y quizzes interactivos desde cero o importalos desde DeCabeza.",
+      "category": "Aula"
+    },
+    {
+      "title": "EduLeague",
+      "url": "https://liga.edualex.uy/",
+      "icon": "trophy",
+      "color": "#eab308",
+      "desc": "Convertí tus clases en una competencia: puntos, ligas y desafíos por equipos.",
+      "category": "Aula"
+    },
+    {
       "title": "DeCabeza",
       "url": "https://decabeza.edualex.uy/",
       "icon": "sparkles",
@@ -121,22 +137,6 @@
       "icon": "activity",
       "color": "#10b981",
       "desc": "Estado y monitoreo de todos los servicios.",
-      "category": "Servicios"
-    },
-    {
-      "title": "EduAlex Auth",
-      "url": "https://auth.edualex.uy/",
-      "icon": "link",
-      "color": "#afcae8",
-      "desc": "Autenticación, una cuenta, todo edualex",
-      "category": "Servicios"
-    },
-    {
-      "title": "Contacto",
-      "url": "https://contacto.edualex.uy/",
-      "icon": "mail",
-      "color": "#06b6d4",
-      "desc": "Formulario de contacto y consultas.",
       "category": "Servicios"
     }
   ]
