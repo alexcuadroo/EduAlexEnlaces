@@ -1,5 +1,5 @@
 const CONTENT_SELECTOR =
-  ".topbar, .toolbar, .search, .categories, .link-card, .empty, .count, .error, .skip-link";
+  ".topbar, .toolbar, .search, .categories, .link-card, .empty, .count, .error, .skip-link, .contact-overlay, .contact-modal, .contact-fab, .contact-form";
 
 export function initCustomCursor(): void {
   const cursor = document.getElementById("cursor-dot");
@@ -24,6 +24,13 @@ export function initCustomCursor(): void {
 
   const refresh = (): void => {
     if (!finePointer.matches || x < 0 || y < 0) {
+      hide();
+      return;
+    }
+
+    // Modal de contacto abierto: siempre cursor normal.
+    const contactOpen = document.getElementById("contact-overlay");
+    if (contactOpen && !contactOpen.hidden) {
       hide();
       return;
     }
@@ -82,4 +89,19 @@ export function initCustomCursor(): void {
   finePointer.addEventListener("change", () => {
     if (!finePointer.matches) hide();
   });
+
+  // El modal se abre/cierra sin mover el mouse: ocultar el dot de inmediato.
+  document.addEventListener("click", (event) => {
+    const target = event.target as HTMLElement | null;
+    if (target?.closest("[data-contact-open], [data-contact-close], .contact-overlay")) {
+      hide();
+    }
+  });
+  const overlay = document.getElementById("contact-overlay");
+  if (overlay && "MutationObserver" in window) {
+    new MutationObserver(hide).observe(overlay, {
+      attributes: true,
+      attributeFilter: ["hidden", "class"],
+    });
+  }
 }
