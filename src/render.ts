@@ -224,6 +224,60 @@ function renderTopbar(data: LinksData): string {
 }
 
 /**
+ * FAB + modal/dropup de contacto neobrutalista.
+ * En desktop sale como dropup anclado abajo-derecha, en mobile como modal centrado.
+ * El form postea a contact.php (Resend vía cURL en Hostinger).
+ */
+function renderContact(): string {
+  return `
+    <button type="button" class="contact-fab" data-contact-open aria-label="Abrir formulario de contacto" aria-haspopup="dialog" title="Contacto">
+      ${renderIcon("mail")}
+      <span class="contact-fab-label">Contacto</span>
+    </button>
+
+    <div class="contact-overlay" id="contact-overlay" hidden>
+      <div class="contact-modal" role="dialog" aria-modal="true" aria-labelledby="contact-title" id="contact-modal">
+        <div class="contact-head">
+          <span class="contact-badge">${renderIcon("mail")}</span>
+          <div class="contact-head-text">
+            <h2 id="contact-title">Contacto</h2>
+            <p>Te respondo a la brevedad.</p>
+          </div>
+          <button type="button" class="contact-close" data-contact-close aria-label="Cerrar formulario">${renderIcon("x")}</button>
+        </div>
+
+        <form class="contact-form" id="contact-form" novalidate>
+          <p class="contact-status" id="contact-status" role="status" aria-live="polite" hidden></p>
+
+          <label class="field">
+            <span>Nombre *</span>
+            <input type="text" name="name" autocomplete="name" placeholder="Tu nombre" required minlength="2" maxlength="100" />
+          </label>
+
+          <label class="field">
+            <span>Email *</span>
+            <input type="email" name="email" autocomplete="email" placeholder="tumail@ejemplo.com" required inputmode="email" />
+          </label>
+
+          <label class="field">
+            <span>Mensaje *</span>
+            <textarea name="message" rows="4" placeholder="Contame en qué te puedo ayudar…" required minlength="10" maxlength="2000"></textarea>
+          </label>
+
+          <input type="text" name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true" />
+
+          <button type="submit" class="contact-submit" id="contact-submit">
+            <span class="contact-submit-label">Enviar mensaje</span>
+            ${renderIcon("arrow-up-right")}
+          </button>
+          <p class="contact-hint">Sin spam.</p>
+        </form>
+      </div>
+    </div>
+  `;
+}
+
+/**
  * Returns the complete page markup. Used both by the browser (dev fallback)
  * and by the build-time pre-render plugin, so both stay in sync.
  */
@@ -253,5 +307,6 @@ export function renderPage(data: LinksData): string {
       </main>
       <div class="empty" id="empty" role="status">Sin resultados.<br />Probá con otra palabra.</div>
     </div>
+    ${renderContact()}
   `;
 }

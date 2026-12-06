@@ -1,5 +1,6 @@
 node_modules/
 dist/
 .env.local
+public/contact.config.php
 scripts/
 .agents/

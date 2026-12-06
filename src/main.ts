@@ -325,6 +325,118 @@ function initSearch(): void {
   setValue(input.value);
 }
 
+function initContact(): void {
+  const overlay = document.getElementById("contact-overlay");
+  const modal = document.getElementById("contact-modal");
+  const form = document.getElementById("contact-form") as HTMLFormElement | null;
+  const status = document.getElementById("contact-status");
+  const submit = document.getElementById("contact-submit") as HTMLButtonElement | null;
+  if (!overlay || !modal || !form) return;
+
+  let lastFocus: HTMLElement | null = null;
+
+  const open = (): void => {
+    lastFocus = document.activeElement as HTMLElement | null;
+    overlay.hidden = false;
+    requestAnimationFrame(() => overlay.classList.add("is-open"));
+    document.body.style.overflow = "hidden";
+    window.setTimeout(() => {
+      form.querySelector<HTMLInputElement>('input[name="name"]')?.focus();
+    }, 60);
+  };
+
+  const close = (): void => {
+    overlay.classList.remove("is-open");
+    document.body.style.overflow = "";
+    window.setTimeout(() => {
+      overlay.hidden = true;
+    }, 180);
+    lastFocus?.focus?.();
+  };
+
+  for (const trigger of Array.from(
+    document.querySelectorAll<HTMLElement>("[data-contact-open]"),
+  )) {
+    trigger.addEventListener("click", open);
+  }
+
+  for (const btn of Array.from(
+    overlay.querySelectorAll<HTMLElement>("[data-contact-close]"),
+  )) {
+    btn.addEventListener("click", close);
+  }
+
+  overlay.addEventListener("click", (event) => {
+    if (event.target === overlay) close();
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !overlay.hidden) close();
+  });
+
+  const showStatus = (message: string, kind: "ok" | "error"): void => {
+    if (!status) return;
+    status.hidden = false;
+    status.textContent = message;
+    status.dataset.kind = kind;
+  };
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const data = new FormData(form);
+    const name = String(data.get("name") ?? "").trim();
+    const email = String(data.get("email") ?? "").trim();
+    const message = String(data.get("message") ?? "").trim();
+
+    if (!name || !email || !message) {
+      showStatus("Completá nombre, email y mensaje.", "error");
+      return;
+    }
+    if (message.length < 10) {
+      showStatus("El mensaje es muy cortito, contame un poco más.", "error");
+      return;
+    }
+
+    submit?.setAttribute("disabled", "");
+    submit?.classList.add("is-sending");
+
+    try {
+      const res = await fetch("contact.php", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name,
+          email,
+          message,
+          website: String(data.get("website") ?? ""),
+        }),
+      });
+      const payload = (await res.json().catch(() => null)) as {
+        error?: string;
+        message?: string;
+      } | null;
+
+      if (!res.ok) {
+        showStatus(
+          payload?.error ?? "No se pudo enviar. Probá de nuevo.",
+          "error",
+        );
+        return;
+      }
+      showStatus(
+        payload?.message ?? "¡Mensaje enviado! Te responderé pronto.",
+        "ok",
+      );
+      form.reset();
+    } catch {
+      showStatus("Error de conexión. Revisá tu internet e intentá de nuevo.", "error");
+    } finally {
+      submit?.removeAttribute("disabled");
+      submit?.classList.remove("is-sending");
+    }
+  });
+}
+
 async function init(): Promise<void> {
   const app = document.getElementById("app");
   if (!app) return;
@@ -350,6 +462,7 @@ async function init(): Promise<void> {
   initSearchJump();
   initCategories();
   initSearch();
+  initContact();
 }
 
 initGridBackground();
