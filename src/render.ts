@@ -112,6 +112,13 @@ function renderPinned(links: LinkItem[]): string {
 }
 
 /** Cada letra en su span con --i para escalonar la animación del título. */
+/** Avatar a 96px (lazy: en móvil está oculto y así no se descarga); si existe la variante "-192" también se sirve una "-96" para pantallas 1x. */
+function renderAvatar(src: string): string {
+  const url = escapeHtml(src);
+  const srcset = src.includes("-192.") ? ` srcset="${escapeHtml(src.replace("-192.", "-96."))} 1x, ${url} 2x"` : "";
+  return `<img src="${url}"${srcset} width="96" height="96" alt="" loading="lazy" decoding="async" />`;
+}
+
 function splitLetters(word: string, offset: number): string {
   return [...word]
     .map((ch, i) => `<span class="ch" aria-hidden="true" style="--i: ${i + offset}">${escapeHtml(ch)}</span>`)
@@ -176,7 +183,7 @@ export function renderPage(data: LinksData): string {
 
     <div class="layout">
       <aside class="side">
-        ${data.avatar ? `<img src="${escapeHtml(data.avatar)}" alt="" fetchpriority="high" />` : ""}
+        ${data.avatar ? renderAvatar(data.avatar) : ""}
         <p class="kicker">Índice</p>
         <ol class="toc">
           ${groups.map((g) => `<li><a href="#${g.id}">${escapeHtml(g.name)}</a><span>${g.links.length}</span></li>`).join("")}
