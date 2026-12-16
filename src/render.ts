@@ -111,6 +111,35 @@ function renderPinned(links: LinkItem[]): string {
   `;
 }
 
+/** Sección "Cartas" al final del índice. El form postea a contact.php (Resend en Hostinger). */
+function renderContact(): string {
+  return `
+    <section class="letters" id="contacto" aria-labelledby="contact-title">
+      <h2 id="contact-title"><span>${renderIcon("mail")}</span>Cartas</h2>
+      <p class="letters-deck">¿Una idea, un error o una propuesta? Escribime y te respondo a la brevedad.</p>
+      <form class="contact-form" id="contact-form" novalidate>
+        <label class="field">
+          <span>Nombre</span>
+          <input type="text" name="name" autocomplete="name" required minlength="2" maxlength="100" />
+        </label>
+        <label class="field">
+          <span>Email</span>
+          <input type="email" name="email" autocomplete="email" inputmode="email" required />
+        </label>
+        <label class="field field-wide">
+          <span>Mensaje</span>
+          <textarea name="message" rows="4" required minlength="10" maxlength="2000"></textarea>
+        </label>
+        <input type="text" name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true" />
+        <div class="contact-foot">
+          <p class="contact-status" id="contact-status" role="status" aria-live="polite"></p>
+          <button type="submit" class="contact-submit" id="contact-submit">Enviar carta ${renderIcon("arrow-up-right")}</button>
+        </div>
+      </form>
+    </section>
+  `;
+}
+
 /**
  * Markup completo de la página (diseño editorial "Suiza"). Lo usa el navegador
  * en dev y el plugin de pre-render en build, así ambos quedan iguales.
@@ -128,7 +157,7 @@ export function renderPage(data: LinksData): string {
       <div class="mast-top">
         <span>Montevideo · <span data-today></span></span>
         <span>Edición nº <span class="year-badge"></span></span>
-        <a href="${AUTH_URL}">Ingresar →</a>
+        <span class="mast-links"><a href="#contacto">Contacto</a><a href="${AUTH_URL}">Ingresar →</a></span>
       </div>
       <h1 id="site-title">Edu<em>Alex</em></h1>
     </header>
@@ -174,6 +203,7 @@ export function renderPage(data: LinksData): string {
           )
           .join("")}
         <p class="empty" id="empty" role="status" hidden>Sin resultados. Probá con otra palabra.</p>
+        ${renderContact()}
         <footer>— Fin del índice —</footer>
       </main>
     </div>

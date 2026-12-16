@@ -35,26 +35,23 @@ svg { width: 1em; height: 1em; }
   font: 700 0.72rem var(--font); letter-spacing: 0.15em; text-transform: uppercase; color: var(--accent);
 }
 
-/* Apps ancladas: protagonistas, justo debajo del título. */
+/* Apps ancladas: un escalón más que la lista, sin gritar. */
 .pinned { border-top: 6px solid var(--ink); padding-top: 1rem; }
-.pinned-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; }
+.pinned-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0.75rem; }
 .pin-card {
-  position: relative; display: flex; align-items: center; gap: 1.25rem;
-  padding: 1.5rem; border: 3px solid var(--ink); background: var(--paper);
-  box-shadow: 6px 6px 0 var(--ink); transition: transform 0.15s, box-shadow 0.15s, background 0.15s, color 0.15s;
+  display: flex; align-items: center; gap: 0.9rem; padding: 0.9rem 1rem;
+  border: 1px solid var(--rule); border-left: 4px solid var(--c);
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
 }
-.pin-card:hover { background: var(--accent); color: #fff; transform: translate(-3px, -3px); box-shadow: 9px 9px 0 var(--ink); }
-.pin-card:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--ink); }
-.pin-icon {
-  flex: none; width: 64px; height: 64px; display: grid; place-items: center; font-size: 2rem;
-  background: var(--c); color: #fff; border: 3px solid var(--ink);
-}
-.pin-body { display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; }
-.pin-title { font-size: clamp(1.6rem, 3vw, 2.2rem); font-weight: 900; text-transform: uppercase; letter-spacing: -0.03em; line-height: 1; }
-.pin-desc { font-size: 0.95rem; color: var(--muted); line-height: 1.35; }
+.pin-card:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+.pin-icon { flex: none; display: flex; font-size: 1.4rem; color: var(--c); }
+.pin-card:hover .pin-icon { color: #fff; }
+.pin-body { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; flex: 1; }
+.pin-title { font-size: 1.15rem; font-weight: 800; text-transform: uppercase; letter-spacing: -0.01em; }
+.pin-desc { font-size: 0.85rem; color: var(--muted); }
 .pin-card:hover .pin-desc { color: rgba(255, 255, 255, 0.85); }
-.pin-go { position: absolute; top: 0.9rem; right: 0.9rem; font-size: 1.4rem; transition: transform 0.15s; }
-.pin-card:hover .pin-go { transform: translate(3px, -3px); }
+.pin-go { opacity: 0.4; transition: opacity 0.2s; }
+.pin-card:hover .pin-go { opacity: 1; }
 
 .layout { padding-block: 3rem 4rem; display: grid; grid-template-columns: 260px 1fr; gap: 3.5rem; }
 .side { position: sticky; top: 1.5rem; align-self: start; }
@@ -89,6 +86,33 @@ main li a:hover :is(.t, .d, .n, .go) { color: #fff; }
 .d { color: var(--muted); font-size: 1rem; line-height: 1.4; }
 .go { opacity: 0; transition: opacity 0.2s; }
 main li a:hover .go { opacity: 1; }
+.mast-links { display: flex; gap: 1.25rem; }
+
+/* Cartas (contacto) */
+.letters { margin-top: 4rem; }
+.letters-deck { color: var(--muted); margin: 0.75rem 0 1.5rem; }
+.contact-form { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem 2rem; }
+.field { display: flex; flex-direction: column; gap: 0.35rem; }
+.field-wide { grid-column: 1 / -1; }
+.field span { font: 600 0.72rem var(--font); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.field input, .field textarea {
+  font: 1.05rem var(--font); color: var(--ink); background: transparent; resize: vertical;
+  border: 0; border-bottom: 2px solid var(--ink); padding: 0.4rem 0; outline: none; border-radius: 0;
+}
+.field input:focus, .field textarea:focus { border-color: var(--accent); }
+.hp { position: absolute; left: -9999px; }
+.contact-foot { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.contact-status { margin: 0; font-size: 0.9rem; color: var(--muted); }
+.contact-status[data-kind="error"] { color: #d1261b; }
+.contact-status[data-kind="ok"] { color: var(--accent); }
+.contact-submit {
+  display: inline-flex; align-items: center; gap: 0.5rem; cursor: pointer;
+  font: 800 0.85rem var(--font); letter-spacing: 0.1em; text-transform: uppercase;
+  padding: 0.9rem 1.4rem; border: 0; background: var(--ink); color: #fff; transition: background 0.2s;
+}
+.contact-submit:hover { background: var(--accent); }
+.contact-submit:disabled { opacity: 0.5; cursor: wait; }
+
 .empty { color: var(--muted); padding: 2rem 0; }
 footer { text-align: center; color: var(--muted); padding-top: 1rem; text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.2em; }
 .error { padding: 2rem; text-align: center; }
@@ -99,8 +123,7 @@ footer { text-align: center; color: var(--muted); padding-top: 1rem; text-transf
   main li a { grid-template-columns: 2.2rem 1fr; }
   .d { grid-column: 2; }
   .go { display: none; }
-  .pin-card { padding: 1.1rem; }
-  .pin-icon { width: 52px; height: 52px; font-size: 1.6rem; }
+  .contact-form { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
