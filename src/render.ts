@@ -111,6 +111,13 @@ function renderPinned(links: LinkItem[]): string {
   `;
 }
 
+/** Cada letra en su span con --i para escalonar la animación del título. */
+function splitLetters(word: string, offset: number): string {
+  return [...word]
+    .map((ch, i) => `<span class="ch" aria-hidden="true" style="--i: ${i + offset}">${escapeHtml(ch)}</span>`)
+    .join("");
+}
+
 /** Sección "Cartas" al final del índice. El form postea a contact.php (Resend en Hostinger). */
 function renderContact(): string {
   return `
@@ -159,7 +166,7 @@ export function renderPage(data: LinksData): string {
         <span>Edición nº <span class="year-badge"></span></span>
         <span class="mast-links"><a href="#contacto">Contacto</a><a href="${AUTH_URL}">Ingresar →</a></span>
       </div>
-      <h1 id="site-title">Edu<em>Alex</em></h1>
+      <h1 id="site-title" aria-label="EduAlex">${splitLetters("Edu", 0)}<em aria-hidden="true">${splitLetters("Alex", 3)}</em></h1>
     </header>
 
     <div class="wrap">${renderPinned(data.links.filter((link) => link.nav))}</div>

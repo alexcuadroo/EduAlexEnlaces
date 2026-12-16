@@ -110,6 +110,18 @@ async function init(): Promise<void> {
 
   initSearch();
   initContact();
+
+  const title = document.getElementById("site-title");
+  title?.addEventListener("click", () => {
+    title.classList.remove("is-waving");
+    void title.offsetWidth; // reinicia la animación
+    title.classList.add("is-waving");
+  });
+  title?.addEventListener("animationend", (event) => {
+    if (event.animationName === "ch-wave" && (event.target as HTMLElement).matches(".ch:last-child")) {
+      title.classList.remove("is-waving");
+    }
+  });
 }
 
 init();
