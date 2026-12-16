@@ -162,9 +162,12 @@ export function renderPage(data: LinksData): string {
   return `
     <header class="mast">
       <div class="mast-top">
-        <span>Montevideo · <span data-today></span></span>
-        <span>Edición nº <span class="year-badge"></span></span>
-        <span class="mast-links"><a href="#contacto">Contacto</a><a href="${AUTH_URL}">Ingresar →</a></span>
+        <span class="mast-date">Montevideo · <span data-today></span></span>
+        <span class="mast-ed">Edición nº <span class="year-badge"></span></span>
+        <span class="mast-links">
+          <a class="mast-contact" href="#contacto" aria-label="Contacto">${renderIcon("mail")}<span>Contacto</span></a>
+          <a class="mast-login" href="${AUTH_URL}">${renderIcon("log-in")}<span>Ingresar</span></a>
+        </span>
       </div>
       <h1 id="site-title" aria-label="EduAlex">${splitLetters("Edu", 0)}<em aria-hidden="true">${splitLetters("Alex", 3)}</em></h1>
     </header>
@@ -179,8 +182,11 @@ export function renderPage(data: LinksData): string {
           ${groups.map((g) => `<li><a href="#${g.id}">${escapeHtml(g.name)}</a><span>${g.links.length}</span></li>`).join("")}
         </ol>
         <label class="find">
-          <span>Buscar en ${total} entradas</span>
-          <input type="search" id="q" placeholder="Escribí y filtrá…" autocomplete="off" aria-keyshortcuts="/" />
+          <span class="find-label">Buscar en ${total} entradas</span>
+          <span class="find-field">
+            ${renderIcon("search")}
+            <input type="search" id="q" placeholder="Buscar en ${total} entradas…" autocomplete="off" aria-keyshortcuts="/" aria-label="Buscar enlaces" />
+          </span>
         </label>
       </aside>
 
