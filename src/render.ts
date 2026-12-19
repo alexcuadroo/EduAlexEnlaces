@@ -203,6 +203,7 @@ export function renderPage(data: LinksData): string {
                 (l, i) => `
               <li data-item class="${l.nav ? "is-x" : ""}" style="--k: ${i}">
                 <a href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer" style="--c: ${escapeHtml(l.color ?? "#111")}">
+                  <span class="hit" aria-hidden="true"></span>
                   <span class="dot" aria-hidden="true"></span>
                   <span class="name">${escapeHtml(l.title)}</span>
                   ${l.desc ? `<span class="desc">${escapeHtml(l.desc)}</span>` : ""}
