@@ -107,7 +107,8 @@ svg { width: 1em; height: 1em; flex: none; }
   font-size: 0.75rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(255,255,255,.6);
   border-bottom: 1px solid rgba(255,255,255,.08);
 }
-.board-head span { display: inline-flex; align-items: center; gap: 0.4rem; }
+.board-head { gap: 0.75rem; }
+.board-head span { display: inline-flex; align-items: center; gap: 0.4rem; min-width: 0; white-space: nowrap; }
 .board-head svg { color: #f5b400; }
 .board-head time { font-size: 0.95rem; letter-spacing: 0.04em; color: #f5b400; font-variant-numeric: tabular-nums; }
 .board ol { list-style: none; margin: 0; padding: 0; }
@@ -127,7 +128,6 @@ svg { width: 1em; height: 1em; flex: none; }
 .line { margin-bottom: 2.2rem; scroll-margin-top: 9rem; }
 .line h2 { display: flex; align-items: center; gap: 0.6rem; margin: 0 0 0.6rem; font-size: 1.5rem; font-weight: 800; letter-spacing: -0.01em; }
 .line h2 b { width: 40px; height: 40px; font-size: 1.15rem; }
-.line h2 small { margin-left: auto; font-size: 0.78rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
 .line ol { position: relative; list-style: none; margin: 0; padding: 0; }
 .line ol::before { /* la vía, dibujada de arriba hacia abajo */
   content: ""; position: absolute; left: calc(20px - var(--track) / 2); top: 26px; bottom: 26px; width: var(--track);
@@ -213,8 +213,7 @@ svg { width: 1em; height: 1em; flex: none; }
   .sign-actions a span { display: none; }
   .sign-actions a { width: 36px; padding: 0; justify-content: center; }
   .line h2 { font-size: 1.3rem; }
-  .line h2 small { font-size: 0.7rem; white-space: nowrap; }
-}
+  }
 
 /* Tablet: aparece la descripción bajo cada estación. */
 @media (min-width: 700px) {
@@ -295,3 +294,8 @@ svg { width: 1em; height: 1em; flex: none; }
   html { scroll-behavior: auto; }
 }
 @media (min-width: 1040px) { .is-x .dot { margin-top: -4px; margin-bottom: -4px; } }
+/* Pantallas muy angostas (≤360px): "Estaciones destacadas" entra junto al reloj sin pisarlo. */
+@media (max-width: 360px) {
+  .board-head { letter-spacing: 0.06em; padding-inline: 0.85rem; }
+  .board-head span svg { display: none; }
+}

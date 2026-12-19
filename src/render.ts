@@ -145,8 +145,8 @@ export function renderPage(data: LinksData): string {
   return `
     <nav class="sign-row" aria-label="Cuenta">
         <span class="sign-actions">
-          <a href="#contacto" data-open-contact>${renderIcon("mail")}<span>Contacto</span></a>
-          <a href="${AUTH_URL}" class="is-strong">${renderIcon("log-in")}<span>Ingresar</span></a>
+          <a href="#contacto" data-open-contact aria-label="Contacto">${renderIcon("mail")}<span>Contacto</span></a>
+          <a href="${AUTH_URL}" class="is-strong" aria-label="Ingresar">${renderIcon("log-in")}<span>Ingresar</span></a>
         </span>
         ${
           status
@@ -160,7 +160,7 @@ export function renderPage(data: LinksData): string {
       ${
         pinned.length
           ? `<aside class="board" aria-labelledby="board-title">
-        <p class="board-head"><span id="board-title">${renderIcon("pin")} Ancladas</span><time data-clock aria-hidden="true">--:--</time></p>
+        <p class="board-head"><span id="board-title">${renderIcon("pin")} Estaciones destacadas</span><time data-clock aria-hidden="true">--:--</time></p>
         <ol>
           ${pinned
             .map(
@@ -196,7 +196,7 @@ export function renderPage(data: LinksData): string {
         .map(
           (g) => `
         <section class="line" data-group id="${g.id}" style="--cat: ${escapeHtml(g.color ?? "#94a3b8")}">
-          <h2><b>${escapeHtml(g.name.charAt(0))}</b><span>Línea ${escapeHtml(g.name)}</span><small>${g.links.length} ${g.links.length === 1 ? "estación" : "estaciones"}</small></h2>
+          <h2><b>${escapeHtml(g.name.charAt(0))}</b><span>Línea ${escapeHtml(g.name)}</span></h2>
           <ol style="--n: ${g.links.length}">
             ${g.links
               .map(
