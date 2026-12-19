@@ -1,6 +1,6 @@
 import { renderIcon } from "./icons.ts";
 
-const AUTH_URL = "https://auth.edualex.uy/";
+export const AUTH_URL = "https://auth.edualex.uy/";
 
 export interface LinkItem {
   title: string;
@@ -27,10 +27,11 @@ export interface LinksData {
   links: LinkItem[];
 }
 
-interface CategoryGroup {
+export interface CategoryGroup {
   id: string;
   name: string;
   icon: string;
+  color?: string;
   links: LinkItem[];
 }
 
@@ -58,19 +59,19 @@ export function normalize(value: string): string {
     .replace(/[̀-ͯ]/g, "");
 }
 
-function slugify(value: string): string {
+export function slugify(value: string): string {
   return normalize(value)
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
 }
 
-function groupLinks(data: LinksData): CategoryGroup[] {
+export function groupLinks(data: LinksData): CategoryGroup[] {
   const groups = new Map<string, CategoryGroup>();
 
   for (const category of data.categories ?? []) {
     const name = category.name?.trim();
     if (!name || groups.has(name)) continue;
-    groups.set(name, { id: slugify(name), name, icon: category.icon ?? "folder", links: [] });
+    groups.set(name, { id: slugify(name), name, icon: category.icon ?? "folder", color: category.color, links: [] });
   }
 
   for (const link of data.links) {
@@ -113,20 +114,20 @@ function renderPinned(links: LinkItem[]): string {
 
 /** Cada letra en su span con --i para escalonar la animación del título. */
 /** Avatar a 96px (lazy: en móvil está oculto y así no se descarga); si existe la variante "-192" también se sirve una "-96" para pantallas 1x. */
-function renderAvatar(src: string): string {
+export function renderAvatar(src: string): string {
   const url = escapeHtml(src);
   const srcset = src.includes("-192.") ? ` srcset="${escapeHtml(src.replace("-192.", "-96."))} 1x, ${url} 2x"` : "";
   return `<img src="${url}"${srcset} width="96" height="96" alt="" loading="lazy" decoding="async" />`;
 }
 
-function splitLetters(word: string, offset: number): string {
+export function splitLetters(word: string, offset: number): string {
   return [...word]
     .map((ch, i) => `<span class="ch" aria-hidden="true" style="--i: ${i + offset}">${escapeHtml(ch)}</span>`)
     .join("");
 }
 
 /** Sección "Cartas" al final del índice. El form postea a contact.php (Resend en Hostinger). */
-function renderContact(): string {
+export function renderContact(): string {
   return `
     <section class="letters" id="contacto" aria-labelledby="contact-title">
       <h2 id="contact-title"><span>${renderIcon("mail")}</span>Cartas</h2>

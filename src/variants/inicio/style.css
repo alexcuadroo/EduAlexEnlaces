@@ -1,0 +1,227 @@
+/* Inicio — la página como pantalla de inicio de un teléfono.
+   Rendimiento: el fondo son gradientes ya "desenfocados" (sin filter: blur) que solo se
+   mueven con transform; backdrop-filter solo en el dock, que es chico. */
+:root {
+  --bg: #14112b;
+  --fg: #ffffff;
+  --muted: rgba(255, 255, 255, 0.72);
+  --glass: rgba(20, 16, 48, 0.42);
+  --stroke: rgba(255, 255, 255, 0.14);
+  --font: "Archivo Variable", system-ui, sans-serif;
+  --ico: 60px;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { overscroll-behavior-y: none; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font); -webkit-tap-highlight-color: transparent; }
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; }
+svg { width: 1em; height: 1em; flex: none; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid #fff; outline-offset: 3px; border-radius: 12px; }
+
+.os { position: relative; min-height: 100dvh; padding-bottom: calc(118px + env(safe-area-inset-bottom)); overflow-x: clip; }
+
+/* Fondo de pantalla: manchas de color de cada categoría que derivan lento. */
+.wall { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: radial-gradient(120% 80% at 50% 0%, #2a2160, var(--bg) 70%); }
+.wall span {
+  position: absolute; width: 90vmax; height: 90vmax; border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--c) 65%, transparent), transparent);
+  opacity: 0.55; will-change: transform;
+  animation: drift 26s ease-in-out infinite alternate; animation-delay: calc(var(--i) * -7s);
+}
+.wall span:nth-child(1) { left: -40vmax; top: -30vmax; }
+.wall span:nth-child(2) { right: -45vmax; top: 10vh; }
+.wall span:nth-child(3) { left: -20vmax; bottom: -55vmax; }
+.wall span:nth-child(4) { right: -30vmax; bottom: -40vmax; }
+@keyframes drift {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(8vmax, 6vmax, 0) scale(1.15); }
+}
+
+/* Barra de estado */
+.bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  padding: calc(env(safe-area-inset-top) + 0.7rem) 1.4rem 0.4rem; padding-right: 4rem;
+  font-size: 0.9rem; font-weight: 650; font-variant-numeric: tabular-nums;
+}
+.bar-name { opacity: 0.7; font-weight: 500; letter-spacing: 0.04em; }
+.bar-icons { display: flex; gap: 0.35rem; font-size: 1rem; }
+
+/* Widget: reloj grande + identidad + buscador */
+.widget { padding: 1.6rem 1.4rem 0.6rem; display: grid; gap: 1.1rem; }
+.clock-time {
+  display: block; font-size: clamp(4.6rem, 24vw, 7.5rem); line-height: 0.9; font-weight: 250;
+  letter-spacing: -0.04em; font-variant-numeric: tabular-nums;
+}
+.clock-date { margin: 0.45rem 0 0; font-size: 1.05rem; color: var(--muted); text-transform: capitalize; }
+.who { display: flex; align-items: center; gap: 0.75rem; }
+.who img { width: 44px; height: 44px; border-radius: 50%; box-shadow: 0 0 0 2px rgba(255,255,255,.6); }
+.who h1 { margin: 0; display: flex; flex-direction: column; font-size: 1.15rem; line-height: 1.15; font-weight: 750; }
+.who h1 small { font-size: 0.85rem; font-weight: 500; color: var(--muted); }
+
+/* Entrada: el reloj y el título aparecen "flipeando" como el split-flap original (transform/opacity, una vez). */
+.clock-time, .who, .spot { animation: flip-in 0.8s cubic-bezier(.2,.9,.25,1) backwards; transform-origin: 50% 0; }
+.who { animation-delay: 0.12s; }
+.spot { animation-delay: 0.2s; }
+@keyframes flip-in { from { opacity: 0; transform: perspective(600px) rotateX(-75deg) translateY(-8px); } }
+
+.spot {
+  display: flex; align-items: center; gap: 0.6rem; height: 48px; padding: 0 1rem; border-radius: 16px;
+  background: var(--glass); box-shadow: inset 0 0 0 1px var(--stroke); color: var(--muted);
+}
+.spot:focus-within { box-shadow: inset 0 0 0 2px #fff; color: #fff; }
+.spot input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; color: #fff; font: 1.02rem var(--font); }
+.spot input::placeholder { color: var(--muted); }
+
+/* Pantallas: carrusel horizontal con snap. */
+.pages {
+  display: grid; grid-auto-flow: column; grid-auto-columns: 100%;
+  overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain;
+  padding-block: 1rem 0.5rem;
+}
+.pages::-webkit-scrollbar { display: none; }
+.page { scroll-snap-align: start; padding: 0 1.1rem; min-width: 0; }
+.page h2 {
+  display: flex; align-items: center; gap: 0.45rem; margin: 0 0.3rem 1rem;
+  font-size: 0.78rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted);
+}
+.page ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.3rem 0.4rem; }
+
+/* Ícono de app */
+.app {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 0.45rem;
+  background: none; border: 0; padding: 0; cursor: pointer; min-width: 0;
+}
+.ico {
+  width: var(--ico); height: var(--ico); border-radius: 28%; display: grid; place-items: center; font-size: calc(var(--ico) * 0.46);
+  color: #fff; background: linear-gradient(150deg, color-mix(in srgb, var(--c) 78%, #fff), var(--c) 45%, color-mix(in srgb, var(--c) 70%, #000));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 6px 14px -6px color-mix(in srgb, var(--c) 70%, #000);
+  transition: transform 0.18s cubic-bezier(.3,1.5,.5,1);
+}
+.ico svg { filter: drop-shadow(0 1px 1px rgba(0,0,0,.25)); }
+.app:active .ico { transform: scale(0.88); }
+.lbl {
+  max-width: 100%; font-size: 0.76rem; font-weight: 600; text-align: center; line-height: 1.2;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 3px rgba(0,0,0,.5);
+}
+.tip { display: none; }
+
+/* Entrada de las apps: aparecen en cascada con un pequeño rebote (solo transform/opacity). */
+.page li { animation: pop 0.5s cubic-bezier(.3,1.6,.5,1) backwards; }
+.page li:nth-child(1) { animation-delay: 0.25s; } .page li:nth-child(2) { animation-delay: 0.29s; }
+.page li:nth-child(3) { animation-delay: 0.33s; } .page li:nth-child(4) { animation-delay: 0.37s; }
+.page li:nth-child(5) { animation-delay: 0.41s; } .page li:nth-child(6) { animation-delay: 0.45s; }
+.page li:nth-child(7) { animation-delay: 0.49s; } .page li:nth-child(n+8) { animation-delay: 0.53s; }
+@keyframes pop { from { opacity: 0; transform: scale(0.4) translateY(12px); } }
+
+/* Puntitos de página */
+.dots { display: flex; justify-content: center; gap: 0.35rem; padding: 0.4rem 0 1rem; }
+.dots a { display: grid; place-items: center; width: 22px; height: 22px; }
+.dots a::before {
+  content: ""; width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,.4);
+  transition: transform 0.25s, background 0.25s;
+}
+.dots a[aria-current]::before { background: #fff; transform: scaleX(2.2); border-radius: 4px; }
+.dots span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* Dock */
+.dock {
+  position: fixed; left: 50%; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 10; translate: -50% 0;
+  display: flex; align-items: flex-end; gap: 0.9rem; padding: 0.75rem 1rem 0.6rem; border-radius: 30px; max-width: calc(100vw - 20px);
+  background: rgba(255, 255, 255, 0.16); backdrop-filter: blur(18px) saturate(1.5); -webkit-backdrop-filter: blur(18px) saturate(1.5);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.18), 0 10px 30px rgba(0,0,0,.3);
+}
+.dock .app { --ico: 54px; width: 62px; }
+.dock .lbl { font-size: 0.7rem; }
+.dock-sep { align-self: stretch; width: 1px; margin: 0.2rem 0 1.4rem; background: rgba(255,255,255,.25); }
+
+/* Búsqueda activa: las pantallas se apilan en una sola lista vertical. */
+.os.is-searching .pages { grid-auto-flow: row; grid-auto-columns: auto; overflow: visible; scroll-snap-type: none; gap: 1.4rem; }
+.os.is-searching .dots { display: none; }
+.os.is-searching .page li { animation: none; }
+.empty { grid-column: 1 / -1; text-align: center; color: var(--muted); padding: 2rem 1rem; }
+
+/* Hoja de Cartas */
+.sheet {
+  width: min(560px, 100%); max-width: 100%; max-height: 92dvh; margin: auto auto 0; padding: 1.6rem 1.4rem calc(1.6rem + env(safe-area-inset-bottom));
+  border: 0; border-radius: 26px 26px 0 0; background: #fbfaff; color: #17142e; overflow: auto;
+}
+.sheet[open] { animation: sheet-up 0.35s cubic-bezier(.2,.9,.25,1); }
+.sheet::backdrop { background: rgba(8, 6, 24, 0.55); }
+@keyframes sheet-up { from { transform: translateY(100%); } }
+.sheet-close {
+  position: absolute; top: 0.9rem; right: 0.9rem; width: 36px; height: 36px; border-radius: 50%; border: 0;
+  display: grid; place-items: center; background: #ebe8f7; cursor: pointer; font-size: 1.1rem;
+}
+.letters h2 { display: flex; align-items: center; gap: 0.5rem; margin: 0 0 0.3rem; font-size: 1.6rem; }
+.letters h2 span { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 28%; color: #fff; background: #f43f5e; font-size: 1.1rem; }
+.letters-deck { color: #5a5676; margin: 0 0 1.2rem; }
+.contact-form { display: grid; gap: 0.8rem; }
+.field { display: grid; gap: 0.3rem; }
+.field span { font-size: 0.8rem; font-weight: 650; color: #5a5676; }
+.field input, .field textarea {
+  font: 1rem var(--font); color: inherit; padding: 0.8rem 0.9rem; border-radius: 14px; border: 0;
+  background: #efedf8; outline: none; resize: vertical;
+}
+.field input:focus, .field textarea:focus { box-shadow: inset 0 0 0 2px #6d5dfc; background: #fff; }
+.hp { position: absolute; left: -9999px; }
+.contact-foot { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-top: 0.4rem; }
+.contact-status { margin: 0; font-size: 0.9rem; color: #5a5676; }
+.contact-status[data-kind="error"] { color: #d1261b; }
+.contact-status[data-kind="ok"] { color: #4f46e5; }
+.contact-submit {
+  display: inline-flex; align-items: center; gap: 0.4rem; height: 48px; padding: 0 1.3rem; border: 0; border-radius: 999px; cursor: pointer;
+  font-weight: 700; color: #fff; background: #17142e;
+}
+.contact-submit:disabled { opacity: 0.5; cursor: wait; }
+
+.error { padding: 3rem 1.5rem; text-align: center; }
+
+@media (max-width: 360px) {
+  :root { --ico: 52px; }
+  .dock { gap: 0.5rem; }
+}
+
+/* Escritorio: las pantallas se ven todas a la vez, como paneles. */
+@media (min-width: 900px) {
+  :root { --ico: 64px; }
+  .os { max-width: 1180px; margin: 0 auto; padding-inline: 2rem; padding-bottom: 150px; }
+  .bar { padding-inline: 0.4rem 4rem; }
+  .widget { grid-template-columns: auto 1fr; align-items: end; gap: 1rem 3rem; padding: 2.5rem 0.4rem 1.5rem; }
+  .clock { grid-row: span 2; }
+  .clock-time { font-size: 8.5rem; }
+  .who { justify-self: end; }
+  .spot { height: 54px; max-width: 520px; justify-self: end; width: 100%; }
+  .pages { grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); grid-auto-columns: auto; overflow: visible; gap: 1.2rem; align-items: start; }
+  .page { padding: 1.3rem 1.1rem 1.5rem; border-radius: 28px; background: var(--glass); box-shadow: inset 0 0 0 1px var(--stroke); }
+  .page ul { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
+  .dots { display: none; }
+
+  /* Hover: el ícono sube y muestra la descripción como globo (transform/opacity). */
+  .page .app:hover .ico, .page .app:focus-visible .ico { transform: translateY(-4px) scale(1.06); }
+  .tip {
+    display: block; position: absolute; bottom: calc(100% + 8px); left: 50%; z-index: 5; width: 210px;
+    padding: 0.6rem 0.75rem; border-radius: 12px; background: #fff; color: #17142e;
+    font-size: 0.8rem; line-height: 1.35; text-align: left; pointer-events: none;
+    box-shadow: 0 10px 30px rgba(0,0,0,.3); opacity: 0; transform: translate(-50%, 6px) scale(0.96);
+    transition: opacity 0.15s, transform 0.15s;
+  }
+  .app:hover .tip, .app:focus-visible .tip { opacity: 1; transform: translate(-50%, 0) scale(1); }
+
+  /* Dock con lupa: el ícono bajo el puntero crece y empuja a los vecinos (solo transform). */
+  .dock .app { transition: transform 0.2s cubic-bezier(.3,1.4,.5,1); transform-origin: 50% 100%; }
+  .dock .app:hover { transform: scale(1.3) translateY(-6px); z-index: 1; }
+  .dock .app:has(+ .app:hover), .dock .app:hover + .app { transform: scale(1.12) translateY(-2px); }
+  .dock .lbl { opacity: 0; transition: opacity 0.15s; }
+  .dock .app:hover .lbl { opacity: 1; }
+  .dock .app .tip { display: none; }
+
+  .sheet { margin: auto; border-radius: 26px; padding: 2rem; }
+  .sheet[open] { animation-name: sheet-pop; }
+  @keyframes sheet-pop { from { opacity: 0; transform: scale(0.94) translateY(12px); } }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

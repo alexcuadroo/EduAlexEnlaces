@@ -1,5 +1,6 @@
 import "@fontsource-variable/archivo";
 import { escapeHtml, normalize, renderPage, type LinksData } from "./render";
+import { initStyleSwitcher } from "./shared/client";
 
 async function loadLinks(): Promise<LinksData> {
   const res = await fetch("/links.json");
@@ -110,6 +111,7 @@ async function init(): Promise<void> {
 
   initSearch();
   initContact();
+  initStyleSwitcher();
 
   const title = document.getElementById("site-title");
   title?.addEventListener("click", () => {
