@@ -4,10 +4,7 @@ import { renderIcon } from "../icons";
 /** Estilos disponibles en esta rama; el selector flotante los recorre. */
 export const STYLES = [
   { href: "/", name: "Original" },
-  { href: "/estilos/cuaderno/", name: "Cuaderno" },
-  { href: "/estilos/inicio/", name: "Inicio" },
   { href: "/estilos/metro/", name: "Metro" },
-  { href: "/estilos/pizarron/", name: "Pizarrón" },
 ];
 
 export async function loadLinks(): Promise<LinksData> {

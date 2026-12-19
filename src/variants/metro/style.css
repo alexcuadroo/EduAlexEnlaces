@@ -108,7 +108,7 @@ svg { width: 1em; height: 1em; flex: none; }
   box-shadow: inset 0 0 0 5px var(--line); transition: transform 0.2s cubic-bezier(.3,1.6,.5,1);
   animation: pop 0.4s cubic-bezier(.3,1.6,.5,1) backwards; animation-delay: calc(var(--k) * 60ms + 0.35s);
 }
-@keyframes pop { from { transform: scale(0); } }
+@keyframes pop { from { scale: 0; } }
 .is-x .dot { /* combinación: también está anclada arriba */
   width: 30px; height: 30px; box-shadow: inset 0 0 0 4px var(--ink), inset 0 0 0 7px #fff, inset 0 0 0 30px var(--line);
 }
@@ -170,26 +170,58 @@ svg { width: 1em; height: 1em; flex: none; }
   .rail { padding-inline: max(2rem, calc((100vw - 1180px) / 2 + 2rem)); }
   .line { margin-bottom: 3rem; }
   .line h2 { margin-bottom: 0; }
+  /* La vía se arma con un tramo por estación (de la anterior a esta). Al pasar el mouse la estación
+     baja --y px y sus vecinas un poco menos: cada tramo se inclina para unir los dos extremos, así la
+     línea "se dobla" bajo el puntero. Solo translate/rotate/scale: lo mueve la GPU. */
   .line ol {
-    --w: 156px; display: grid; grid-template-columns: repeat(var(--n), var(--w)); padding: 132px 0 0 6px; height: 205px;
+    --w: 156px; --drop: 20px; --drop-near: 7px;
+    display: grid; grid-template-columns: repeat(var(--n), var(--w)); padding: 132px 0 0 6px; height: 215px;
   }
-  .line ol::before {
-    left: calc(var(--w) / 2 - 26px); top: calc(132px + 11px - var(--track) / 2); bottom: auto; height: var(--track);
-    width: calc(var(--n) * var(--w) - var(--w) + 52px); transform-origin: left; animation-name: track-x;
-  }
-  @keyframes track-x { from { transform: scaleX(0); } }
+  .line ol::before { display: none; }
+  .line li { --y: 0px; --yp: 0px; --s: 1; }
+  .line li:is(:hover, :focus-within) { --y: var(--drop); --yp: var(--drop-near); --s: 1.4; }
+  .line li:first-child:is(:hover, :focus-within) { --yp: 0px; }
+  .line li:is(:hover, :focus-within) + li { --yp: var(--drop); --y: var(--drop-near); --s: 1.12; }
+  .line li:is(:hover, :focus-within) + li + li { --yp: var(--drop-near); }
+  .line li:has(+ li:is(:hover, :focus-within)) { --y: var(--drop-near); --s: 1.12; }
+
   .line li a { display: flex; flex-direction: column; align-items: center; padding: 0; min-height: 0; }
+  .line li a::before { /* tramo de vía que llega a esta estación */
+    content: ""; position: absolute; z-index: 0; top: calc(11px - var(--track) / 2); left: calc(var(--w) / -2 - 2px);
+    width: calc(var(--w) + 4px); height: var(--track); border-radius: var(--track); background: var(--line);
+    transform-origin: 2px 50%;
+    transform: translateY(var(--yp)) rotate(atan2(calc(var(--y) - var(--yp)), var(--w)));
+    transition: transform 0.45s cubic-bezier(.3,1.5,.45,1);
+    animation: seg-in 0.35s cubic-bezier(.6,0,.2,1) backwards; animation-delay: calc(var(--k) * 70ms + 0.15s);
+  }
+  @keyframes seg-in { from { scale: 0 1; } }
+  .line li:first-child a::before { left: calc(50% - 28px); width: 30px; } /* punta inicial */
+  .line li:last-child a::after { /* punta final */
+    content: ""; position: absolute; z-index: 0; top: calc(11px - var(--track) / 2); left: calc(50% - 2px);
+    width: 30px; height: var(--track); border-radius: var(--track); background: var(--line); transform-origin: 2px 50%;
+    transform: translateY(var(--y));
+    transition: transform 0.45s cubic-bezier(.3,1.5,.45,1);
+    animation: seg-in 0.3s cubic-bezier(.6,0,.2,1) backwards; animation-delay: calc(var(--k) * 70ms + 0.3s);
+  }
+  .line li:first-child a::before { transform: translateY(var(--y)); } /* las puntas acompañan a su estación */
+
+  /* Zona sensible: toda la columna de la estación, incluido el nombre inclinado. */
+  .line li { position: relative; }
+  .line li::before { content: ""; position: absolute; left: 0; right: 0; top: -125px; height: 175px; }
+
+  .dot { position: relative; z-index: 1; translate: 0 var(--y); transition: translate 0.45s cubic-bezier(.3,1.5,.45,1), transform 0.2s cubic-bezier(.3,1.6,.5,1); }
   .name {
     position: absolute; left: calc(50% + 2px); bottom: calc(100% + 10px); white-space: nowrap; font-size: 1.05rem;
-    transform-origin: 0 100%; transform: rotate(-38deg); transition: color 0.15s;
+    transform-origin: 0 100%; rotate: -38deg; translate: 0 var(--y); scale: var(--s);
+    transition: translate 0.45s cubic-bezier(.3,1.5,.45,1), scale 0.3s cubic-bezier(.3,1.5,.45,1), color 0.15s;
   }
-  .line li a:hover .name { color: var(--line); }
+  .line li:is(:hover, :focus-within) .name { color: var(--line); }
   .desc {
-    position: absolute; top: 34px; left: 50%; width: 210px; padding: 0.6rem 0.75rem; border-radius: 10px;
+    position: absolute; top: calc(38px + var(--drop)); left: 50%; width: 220px; padding: 0.6rem 0.75rem; border-radius: 10px;
     background: var(--sign); color: #fff; font-size: 0.82rem; z-index: 3; pointer-events: none;
-    opacity: 0; transform: translate(-50%, -4px); transition: opacity 0.15s, transform 0.15s;
+    opacity: 0; transform: translate(-50%, -6px); transition: opacity 0.15s, transform 0.2s;
   }
-  .line li a:hover .desc, .line li a:focus-visible .desc { opacity: 1; transform: translate(-50%, 0); }
+  .line li a:hover .desc, .line li a:focus-visible .desc { opacity: 1; transform: translate(-50%, 0); transition-delay: 0.08s; }
   .letters { max-width: 760px; }
 }
 
@@ -197,4 +229,4 @@ svg { width: 1em; height: 1em; flex: none; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
   html { scroll-behavior: auto; }
 }
-@media (min-width: 1040px) { .is-x .dot { margin-top: -4px; } }
+@media (min-width: 1040px) { .is-x .dot { margin-top: -4px; margin-bottom: -4px; } }

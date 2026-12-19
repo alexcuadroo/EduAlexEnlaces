@@ -3,20 +3,14 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { renderPage, type LinksData } from './src/render.ts'
-import { renderCuaderno } from './src/variants/cuaderno/render.ts'
-import { renderInicio } from './src/variants/inicio/render.ts'
 import { renderMetro } from './src/variants/metro/render.ts'
-import { renderPizarron } from './src/variants/pizarron/render.ts'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const APP_PLACEHOLDER = '<!--app-content-->'
 
 /** Estilos alternativos: cada uno es una página propia que usa el mismo links.json. */
 const VARIANTS: Record<string, (data: LinksData) => string> = {
-  cuaderno: renderCuaderno,
-  inicio: renderInicio,
   metro: renderMetro,
-  pizarron: renderPizarron,
 }
 
 function rendererFor(filename: string): (data: LinksData) => string {
