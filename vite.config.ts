@@ -3,20 +3,9 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { renderPage, type LinksData } from './src/render.ts'
-import { renderMetro } from './src/variants/metro/render.ts'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const APP_PLACEHOLDER = '<!--app-content-->'
-
-/** Estilos alternativos: cada uno es una página propia que usa el mismo links.json. */
-const VARIANTS: Record<string, (data: LinksData) => string> = {
-  metro: renderMetro,
-}
-
-function rendererFor(filename: string): (data: LinksData) => string {
-  const match = filename.replace(/\\/g, '/').match(/estilos\/([^/]+)\/index\.html$/)
-  return (match && VARIANTS[match[1]]) || renderPage
-}
 
 function readLinksData(): LinksData {
   const jsonPath = path.resolve(__dirname, 'public/links.json')
@@ -87,7 +76,7 @@ function prerenderPlugin(): Plugin {
         if (!html.includes(APP_PLACEHOLDER)) {
           throw new Error(`Falta el placeholder ${APP_PLACEHOLDER} en ${ctx.filename}`)
         }
-        return html.replace(APP_PLACEHOLDER, rendererFor(ctx.filename)(readLinksData()))
+        return html.replace(APP_PLACEHOLDER, renderPage(readLinksData()))
       },
     },
   }
@@ -159,17 +148,7 @@ function inlineCriticalAssetsPlugin(): Plugin {
 }
 
 export default defineConfig({
-  build: {
-    outDir: 'dist',
-    rollupOptions: {
-      input: {
-        main: path.resolve(__dirname, 'index.html'),
-        ...Object.fromEntries(
-          Object.keys(VARIANTS).map((name) => [name, path.resolve(__dirname, `estilos/${name}/index.html`)]),
-        ),
-      },
-    },
-  },
+  build: { outDir: 'dist' },
   plugins: [
     reorderLinksPlugin(),
     prerenderPlugin(),

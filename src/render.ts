@@ -90,44 +90,6 @@ export function groupLinks(data: LinksData): CategoryGroup[] {
   return Array.from(groups.values()).filter((group) => group.links.length > 0);
 }
 
-function renderPinned(links: LinkItem[]): string {
-  if (links.length === 0) return "";
-  return `
-    <section class="pinned" aria-labelledby="pinned-title">
-      <p class="kicker" id="pinned-title">${renderIcon("pin")} Ancladas</p>
-      <div class="pinned-grid">
-        ${links
-          .map(
-            (link) => `
-          <a class="pin-card" href="${escapeHtml(link.url)}" target="_blank" rel="noopener noreferrer" style="--c: ${escapeHtml(link.color ?? "#1f3cff")}">
-            <span class="pin-icon">${renderIcon(link.icon)}</span>
-            <span class="pin-body">
-              <span class="pin-title">${escapeHtml(link.title)}</span>
-              ${link.desc ? `<span class="pin-desc">${escapeHtml(link.desc)}</span>` : ""}
-            </span>
-            <span class="pin-go">${renderIcon("arrow-up-right")}</span>
-          </a>`,
-          )
-          .join("")}
-      </div>
-    </section>
-  `;
-}
-
-/** Cada letra en su span con --i para escalonar la animación del título. */
-/** Avatar a 96px (lazy: en móvil está oculto y así no se descarga); si existe la variante "-192" también se sirve una "-96" para pantallas 1x. */
-export function renderAvatar(src: string): string {
-  const url = escapeHtml(src);
-  const srcset = src.includes("-192.") ? ` srcset="${escapeHtml(src.replace("-192.", "-96."))} 1x, ${url} 2x"` : "";
-  return `<img src="${url}"${srcset} width="96" height="96" alt="" loading="lazy" decoding="async" />`;
-}
-
-export function splitLetters(word: string, offset: number): string {
-  return [...word]
-    .map((ch, i) => `<span class="ch" aria-hidden="true" style="--i: ${i + offset}">${escapeHtml(ch)}</span>`)
-    .join("");
-}
-
 /** Sección "Cartas" al final del índice. El form postea a contact.php (Resend en Hostinger). */
 export function renderContact(): string {
   return `
@@ -157,78 +119,107 @@ export function renderContact(): string {
   `;
 }
 
+/** Letras sobre fichas oscuras, como un cartel de salidas (split-flap). */
+function flapLetters(word: string, offset: number): string {
+  return [...word]
+    .map((ch, i) => `<span class="flap" aria-hidden="true" style="--i: ${i + offset}"><span>${escapeHtml(ch)}</span></span>`)
+    .join("");
+}
+
 /**
- * Markup completo de la página (diseño editorial "Suiza"). Lo usa el navegador
- * en dev y el plugin de pre-render en build, así ambos quedan iguales.
+ * Markup completo de la página (diseño "Metro"). Lo usa el navegador en dev y el
+ * plugin de pre-render en build, así ambos quedan iguales.
+ *
+ * Cada categoría es una línea de color y cada enlace una estación.
+ * En el móvil las líneas bajan verticales junto al pulgar; en escritorio corren
+ * horizontales con los nombres inclinados, como un mapa de red de transporte.
+ * Los enlaces anclados que también tienen categoría se marcan como combinación.
  */
 export function renderPage(data: LinksData): string {
-  const groups = groupLinks(data);
-  if (groups.length === 0) {
-    throw new Error("links.json no contiene enlaces");
-  }
-  const total = groups.reduce((n, g) => n + g.links.length, 0);
-  let num = 0;
+  // La página de estado no es una estación: va como indicador en el cartel.
+  const status = data.links.find((l) => l.status);
+  const groups = groupLinks({ ...data, links: data.links.filter((l) => !l.status) });
+  if (groups.length === 0) throw new Error("links.json no contiene enlaces");
+  const pinned = data.links.filter((l) => l.nav);
 
   return `
-    <header class="mast">
-      <div class="mast-top">
-        <span class="mast-date">Montevideo · <span data-today></span></span>
-        <span class="mast-ed">Edición nº <span class="year-badge"></span></span>
-        <span class="mast-links">
-          <a class="mast-contact" href="#contacto" aria-label="Contacto">${renderIcon("mail")}<span>Contacto</span></a>
-          <a class="mast-login" href="${AUTH_URL}">${renderIcon("log-in")}<span>Ingresar</span></a>
+    <nav class="sign-row" aria-label="Cuenta">
+        <span class="sign-actions">
+          <a href="#contacto" data-open-contact>${renderIcon("mail")}<span>Contacto</span></a>
+          <a href="${AUTH_URL}" class="is-strong">${renderIcon("log-in")}<span>Ingresar</span></a>
         </span>
-      </div>
-      <h1 id="site-title" aria-label="EduAlex">${splitLetters("Edu", 0)}<em aria-hidden="true">${splitLetters("Alex", 3)}</em></h1>
+        ${
+          status
+            ? `<a class="sign-status" href="${escapeHtml(status.url)}" target="_blank" rel="noopener noreferrer"${status.desc ? ` title="${escapeHtml(status.desc)}"` : ""}><i aria-hidden="true"></i>${escapeHtml(status.title)}</a>`
+            : ""
+        }
+    </nav>
+
+    <header class="sign">
+      <h1 id="site-title" aria-label="EduAlex"><span class="word">${flapLetters("Edu", 0)}</span><em class="word">${flapLetters("Alex", 3)}</em></h1>
+      ${
+        pinned.length
+          ? `<aside class="board" aria-labelledby="board-title">
+        <p class="board-head"><span id="board-title">${renderIcon("pin")} Ancladas</span><time data-clock aria-hidden="true">--:--</time></p>
+        <ol>
+          ${pinned
+            .map(
+              (l, i) => `
+          <li style="--r: ${i}">
+            <a href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer" style="--c: ${escapeHtml(l.color ?? "#f5b400")}">
+              <span class="board-ico">${renderIcon(l.icon)}</span>
+              <span class="board-body"><b>${escapeHtml(l.title)}</b>${l.desc ? `<small>${escapeHtml(l.desc)}</small>` : ""}</span>
+              <span class="board-go">${renderIcon("arrow-up-right")}</span>
+            </a>
+          </li>`,
+            )
+            .join("")}
+        </ol>
+      </aside>`
+          : ""
+      }
     </header>
 
-    <div class="wrap">${renderPinned(data.links.filter((link) => link.nav))}</div>
-
-    <div class="layout">
-      <aside class="side">
-        ${data.avatar ? renderAvatar(data.avatar) : ""}
-        <p class="kicker">Índice</p>
-        <ol class="toc">
-          ${groups.map((g) => `<li><a href="#${g.id}">${escapeHtml(g.name)}</a><span>${g.links.length}</span></li>`).join("")}
-        </ol>
-        <label class="find">
-          <span class="find-label">Buscar en ${total} entradas</span>
-          <span class="find-field">
-            ${renderIcon("search")}
-            <input type="search" id="q" placeholder="Buscar en ${total} entradas…" autocomplete="off" aria-keyshortcuts="/" aria-label="Buscar enlaces" />
-          </span>
-        </label>
-      </aside>
-
-      <main id="enlaces" aria-labelledby="site-title">
+    <div class="rail">
+      <nav class="legend" aria-label="Líneas">
         ${groups
           .map(
-            (g) => `
-          <section data-group id="${g.id}">
-            <h2><span>${renderIcon(g.icon)}</span>${escapeHtml(g.name)}</h2>
-            <ul>
-              ${g.links
-                .map((l) => {
-                  num++;
-                  return `
-                <li data-item>
-                  <a href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer">
-                    <span class="n">${String(num).padStart(2, "0")}</span>
-                    <span class="t">${escapeHtml(l.title)}</span>
-                    <span class="d">${escapeHtml(l.desc ?? "")}</span>
-                    <span class="go">${renderIcon("arrow-up-right")}</span>
-                  </a>
-                </li>`;
-                })
-                .join("")}
-            </ul>
-          </section>`,
+            (g) =>
+              `<a href="#${g.id}" style="--cat: ${escapeHtml(g.color ?? "#94a3b8")}"><b>${escapeHtml(g.name.charAt(0))}</b>${escapeHtml(g.name)}</a>`,
           )
           .join("")}
-        <p class="empty" id="empty" role="status" hidden>Sin resultados. Probá con otra palabra.</p>
-        ${renderContact()}
-        <footer>— Fin del índice —</footer>
-      </main>
+      </nav>
     </div>
+
+    <main class="net" id="enlaces" aria-labelledby="site-title">
+      ${groups
+        .map(
+          (g) => `
+        <section class="line" data-group id="${g.id}" style="--cat: ${escapeHtml(g.color ?? "#94a3b8")}">
+          <h2><b>${escapeHtml(g.name.charAt(0))}</b><span>Línea ${escapeHtml(g.name)}</span><small>${g.links.length} ${g.links.length === 1 ? "estación" : "estaciones"}</small></h2>
+          <ol style="--n: ${g.links.length}">
+            ${g.links
+              .map(
+                (l, i) => `
+              <li data-item class="${l.nav ? "is-x" : ""}" style="--k: ${i}">
+                <a href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer" style="--c: ${escapeHtml(l.color ?? "#111")}">
+                  <span class="dot" aria-hidden="true"></span>
+                  <span class="name">${escapeHtml(l.title)}</span>
+                  ${l.desc ? `<span class="desc">${escapeHtml(l.desc)}</span>` : ""}
+                </a>
+              </li>`,
+              )
+              .join("")}
+          </ol>
+        </section>`,
+        )
+        .join("")}
+      <button type="button" class="contact-open" data-open-contact>${renderIcon("mail")}<span>Contacto</span></button>
+    </main>
+
+    <dialog class="contact-dialog" id="contact-dialog" aria-labelledby="contact-title">
+      <button type="button" class="contact-close" data-close-contact aria-label="Cerrar">${renderIcon("x")}</button>
+      ${renderContact()}
+    </dialog>
   `;
 }

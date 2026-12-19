@@ -21,27 +21,29 @@ Cada categoría: `name`, `icon` (lucide), `color` (tinte del encabezado) y `pinn
 En producción el build pre-renderiza `links.json` dentro de `index.html`; en
 desarrollo se sigue haciendo fetch para poder editar el JSON sin reiniciar.
 
-## Identidad visual
-- Neobrutalismo con un único tema claro: fondo crema cuadriculado, superficies
-  marfil, bordes negros y sombras sólidas sin desenfoque.
-- La grilla del fondo es interactiva: se curva con el puntero, ilumina la zona
-  con un halo amarillo, ondula al tocar y cambia el cursor a una cruz (+) sobre
-  el fondo. Respeta `prefers-reduced-motion`.
-- Acentos en amarillo, azul y verde pastel; cada enlace aporta un lomo de color.
-- Lista vertical en móvil, 2 columnas en tablet y 3 columnas en desktop (≥1120px).
-- Categorías en acordeón: se despliegan al pasar el mouse o al tocar; "Destacado"
-  queda siempre abierta. Al buscar, se abren solo las categorías con resultados.
-- Buscador sticky con filtro instantáneo (insensible a tildes), atajo `/`,
-  estado vacío y contador.
-- Tipografía Archivo (variable) y Space Mono para metadatos. El año va en un badge
-  diagonal sobre el encabezado (sin footer).
+## Identidad visual — "Metro"
+- Mapa de red de transporte: cada categoría es una línea de color (el pastel de
+  la categoría llevado a un tono fuerte) y cada enlace es una estación.
+- Fondo papel claro con un cartel oscuro arriba. Acento amarillo de señalética.
+- Barra fija arriba con Contacto, Ingresar y Status (luz verde que late). El enlace
+  con `"status": true` en `links.json` va ahí y no como estación.
+- Título "EDUALEX" como cartel de salidas (split-flap): cada letra es una ficha que
+  gira y cae al cargar. Dos renglones (EDU / ALEX) por debajo de 1440px.
+- Las apps ancladas (`nav`) van en un tablero de salidas con reloj, al lado del
+  título en PC y debajo en móvil. Si un anclado también tiene categoría, aparece
+  como estación de combinación.
+- Móvil: líneas verticales junto al pulgar y chips de líneas fijos bajo la barra.
+  PC (≥1040px): líneas horizontales con nombres inclinados; al pasar el mouse la
+  vía se dobla bajo la estación, el nombre crece y aparece la descripción.
+- Contacto ("Cartas") en un modal: hoja desde abajo en móvil, centrado en PC.
+- Animaciones de un solo disparo y solo con transform/opacity (fluidas en equipos
+  modestos). Nada de hover que cambie el peso de la fuente.
+- Tipografía Archivo (variable).
 
 ## Rendimiento
 - Build con pre-render del contenido, CSS inline y fuentes de LCP precargadas.
 - Iconos Lucide inline en el HTML; el JS queda separado y cacheable.
 - Avatar optimizado a 192×192.
-- Grilla del fondo cacheada; durante el hover solo se redibuja la zona del puntero.
-  Los ripples de touch mantienen el redibujado completo por ser eventos cortos.
 ## Restricciones
 - No agregar copy ni claims nuevos sin pedirlo; los textos viven en `links.json`.
 - Mobile intocable en espíritu: simple, rápido, pulgar-amigable.
