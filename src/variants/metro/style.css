@@ -24,7 +24,19 @@ svg { width: 1em; height: 1em; flex: none; }
 
 /* Cartel */
 .sign { background: var(--sign); color: #fff; padding: calc(env(safe-area-inset-top) + 0.9rem) 1.25rem 1.6rem; }
-.sign-row { display: flex; justify-content: flex-start; padding-right: 3.2rem; }
+.sign-row { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding-right: 3.2rem; }
+/* Estado del servicio: luz verde que late suave (transform/opacity). */
+.sign-status {
+  display: inline-flex; align-items: center; gap: 0.5rem; height: 36px; padding: 0 0.85rem 0 0.7rem; border-radius: 999px;
+  font-size: 0.85rem; font-weight: 650; color: rgba(255,255,255,.85); background: rgba(255,255,255,.08); transition: background 0.15s;
+}
+.sign-status:hover { background: rgba(255,255,255,.16); color: #fff; }
+.sign-status i { position: relative; width: 9px; height: 9px; border-radius: 50%; background: #22c55e; }
+.sign-status i::after {
+  content: ""; position: absolute; inset: 0; border-radius: 50%; background: #22c55e;
+  animation: ping 2.2s cubic-bezier(0,0,.2,1) infinite;
+}
+@keyframes ping { 0% { transform: scale(1); opacity: 0.7; } 70%, 100% { transform: scale(2.6); opacity: 0; } }
 .sign-actions { display: flex; gap: 0.5rem; }
 .sign-actions a {
   display: inline-flex; align-items: center; gap: 0.4rem; height: 36px; padding: 0 0.8rem; border-radius: 999px;
@@ -34,8 +46,11 @@ svg { width: 1em; height: 1em; flex: none; }
 .sign-actions a.is-strong { background: #f5b400; color: var(--sign); box-shadow: none; }
 
 /* Título split-flap: cada letra es una ficha que gira y cae en su lugar (transform/opacity, una vez). */
-.sign h1 { display: flex; flex-wrap: wrap; gap: 0.08em; margin: 1.4rem 0 0.9rem; font-size: clamp(3rem, 15vw, 7rem); line-height: 1; font-weight: 800; text-transform: uppercase; perspective: 700px; }
-.sign h1 em { display: contents; font-style: normal; }
+/* Título en dos renglones (EDU / ALEX) salvo en pantallas anchas: nunca se corta una palabra. */
+.sign h1 { display: flex; flex-direction: column; gap: 0.08em; margin: 1.4rem 0 0.9rem; font-size: clamp(3rem, 21vw, 5.5rem); line-height: 1; font-weight: 800; text-transform: uppercase; perspective: 700px; }
+.sign h1 .word { display: flex; gap: 0.08em; }
+.sign h1 em { font-style: normal; }
+@media (min-width: 1440px) { .sign h1 { flex-direction: row; font-size: 7rem; } }
 .flap {
   position: relative; display: inline-grid; place-items: center; width: 0.82em; height: 1.08em; border-radius: 0.08em;
   background: linear-gradient(#2a2d33 50%, #23262b 50%); box-shadow: inset 0 -1px 0 rgba(255,255,255,.06), 0 2px 0 #000;
@@ -120,9 +135,37 @@ svg { width: 1em; height: 1em; flex: none; }
 .empty { text-align: center; color: var(--muted); padding: 2rem 0; }
 
 /* Cartas: panel de información de la estación */
-.letters { margin-top: 3rem; padding: 1.5rem 1.25rem; border-radius: 20px; background: #fff; box-shadow: inset 0 0 0 2px var(--ink); scroll-margin-top: 9rem; }
-.letters h2 { display: flex; align-items: center; gap: 0.6rem; margin: 0 0 0.4rem; font-size: 1.5rem; font-weight: 800; }
-.letters h2 span { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #f5b400; font-size: 1.2rem; }
+/* Botón de contacto al final del recorrido */
+.contact-open {
+  display: flex; align-items: center; justify-content: center; gap: 0.6rem; margin: 2.5rem auto 0; height: 56px; padding: 0 1.6rem 0 0.5rem;
+  border: 0; border-radius: 999px; cursor: pointer; font: 750 1.05rem var(--font); background: var(--sign); color: #fff;
+  transition: transform 0.2s cubic-bezier(.3,1.5,.5,1);
+}
+.contact-open svg { box-sizing: content-box; padding: 0.55rem; border-radius: 50%; background: #f5b400; color: var(--sign); font-size: 1.15rem; }
+.contact-open:hover { transform: translateY(-3px); }
+.contact-open:active { transform: scale(0.97); }
+
+/* Modal de contacto: cartel negro arriba (como el encabezado) y el formulario abajo.
+   En el móvil sube como hoja desde abajo; en escritorio aparece al centro. Solo transform/opacity. */
+.contact-dialog {
+  width: 100%; max-width: 100%; max-height: 92dvh; margin: auto 0 0; padding: 0; border: 0; overflow: auto;
+  border-radius: 22px 22px 0 0; background: #fff; color: var(--ink); box-shadow: 0 -10px 40px rgba(0,0,0,.25);
+}
+.contact-dialog[open] { animation: sheet-up 0.38s cubic-bezier(.2,.9,.25,1); }
+.contact-dialog::backdrop { background: rgba(17, 18, 20, 0.6); }
+@keyframes sheet-up { from { transform: translateY(100%); } }
+.contact-close {
+  position: absolute; top: 14px; right: 14px; z-index: 2; width: 40px; height: 40px; display: grid; place-items: center; cursor: pointer;
+  border: 0; border-radius: 50%; background: rgba(255,255,255,.12); color: #fff; font-size: 1.2rem; transition: background 0.15s;
+}
+.contact-close:hover { background: rgba(255,255,255,.25); }
+.letters { padding: 0 1.25rem calc(1.4rem + env(safe-area-inset-bottom)); }
+.letters h2 {
+  display: flex; align-items: center; gap: 0.7rem; margin: 0 -1.25rem 1rem; padding: 1.1rem 4rem 1.1rem 1.25rem;
+  background: var(--sign); color: #fff; font-size: 1.5rem; font-weight: 800;
+  box-shadow: inset 0 -6px 0 #f5b400; /* franja amarilla, como la línea del cartel */
+}
+.letters h2 span { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #f5b400; color: var(--sign); font-size: 1.2rem; }
 .letters-deck { margin: 0 0 1.2rem; color: var(--muted); }
 .contact-form { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; }
 .field { display: grid; gap: 0.3rem; }
@@ -222,7 +265,11 @@ svg { width: 1em; height: 1em; flex: none; }
     opacity: 0; transform: translate(-50%, -6px); transition: opacity 0.15s, transform 0.2s;
   }
   .line li a:hover .desc, .line li a:focus-visible .desc { opacity: 1; transform: translate(-50%, 0); transition-delay: 0.08s; }
-  .letters { max-width: 760px; }
+  .contact-dialog { width: min(640px, calc(100vw - 2rem)); margin: auto; border-radius: 22px; box-shadow: 0 30px 80px rgba(0,0,0,.35); }
+  .contact-dialog[open] { animation-name: dialog-in; }
+  @keyframes dialog-in { from { opacity: 0; transform: translateY(16px) scale(0.96); } }
+  .legend { display: none; } /* en PC el mapa ya se ve entero: los atajos sobran */
+  .rail { grid-template-columns: minmax(260px, 420px); }
 }
 
 @media (prefers-reduced-motion: reduce) {

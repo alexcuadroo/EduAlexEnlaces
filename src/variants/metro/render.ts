@@ -15,7 +15,9 @@ function flapLetters(word: string, offset: number): string {
  * Los enlaces anclados que también tienen categoría se marcan como combinación.
  */
 export function renderMetro(data: LinksData): string {
-  const groups = groupLinks(data);
+  // La página de estado no es una estación: va como indicador en el cartel.
+  const status = data.links.find((l) => l.status);
+  const groups = groupLinks({ ...data, links: data.links.filter((l) => !l.status) });
   if (groups.length === 0) throw new Error("links.json no contiene enlaces");
   const pinned = data.links.filter((l) => l.nav);
   const total = groups.reduce((n, g) => n + g.links.length, 0);
@@ -24,11 +26,16 @@ export function renderMetro(data: LinksData): string {
     <header class="sign">
       <div class="sign-row">
         <span class="sign-actions">
-          <a href="#contacto">${renderIcon("mail")}<span>Contacto</span></a>
+          <a href="#contacto" data-open-contact>${renderIcon("mail")}<span>Contacto</span></a>
           <a href="${AUTH_URL}" class="is-strong">${renderIcon("log-in")}<span>Ingresar</span></a>
         </span>
+        ${
+          status
+            ? `<a class="sign-status" href="${escapeHtml(status.url)}" target="_blank" rel="noopener noreferrer"${status.desc ? ` title="${escapeHtml(status.desc)}"` : ""}><i aria-hidden="true"></i>${escapeHtml(status.title)}</a>`
+            : ""
+        }
       </div>
-      <h1 id="site-title" aria-label="EduAlex">${flapLetters("Edu", 0)}<em>${flapLetters("Alex", 3)}</em></h1>
+      <h1 id="site-title" aria-label="EduAlex"><span class="word">${flapLetters("Edu", 0)}</span><em class="word">${flapLetters("Alex", 3)}</em></h1>
       <p class="sign-sub">${renderIcon("train-front")} ${escapeHtml(data.name)} · <span data-today></span></p>
     </header>
 
@@ -88,7 +95,12 @@ export function renderMetro(data: LinksData): string {
         )
         .join("")}
       <p class="empty" id="empty" role="status" hidden>Sin resultados. Probá con otra palabra.</p>
-      ${renderContact()}
+      <button type="button" class="contact-open" data-open-contact>${renderIcon("mail")}<span>Contacto</span></button>
     </main>
+
+    <dialog class="contact-dialog" id="contact-dialog" aria-labelledby="contact-title">
+      <button type="button" class="contact-close" data-close-contact aria-label="Cerrar">${renderIcon("x")}</button>
+      ${renderContact()}
+    </dialog>
   `;
 }

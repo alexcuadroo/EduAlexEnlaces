@@ -138,7 +138,8 @@
       "icon": "activity",
       "color": "#10b981",
       "desc": "Estado y monitoreo de todos los servicios.",
-      "category": "Servicios"
+      "category": "Servicios",
+      "status": true
     }
   ]
 }

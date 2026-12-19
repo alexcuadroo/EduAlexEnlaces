@@ -11,6 +11,8 @@ export interface LinkItem {
   category?: string;
   /** Ancla el link arriba como app destacada. Si además tiene `category`, aparece también en su categoría (y el buscador lo encuentra). */
   nav?: boolean;
+  /** Enlace a la página de estado de los servicios. Metro lo muestra como indicador en el cartel, no como estación. */
+  status?: boolean;
 }
 
 export interface CategoryItem {
