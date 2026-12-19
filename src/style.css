@@ -53,10 +53,17 @@ svg { width: 1em; height: 1em; flex: none; }
 .sign-actions a.is-strong { background: #f5b400; color: var(--sign); box-shadow: none; }
 
 /* Título split-flap: cada letra es una ficha que gira y cae en su lugar (transform/opacity, una vez). */
-/* Título en dos renglones (EDU / ALEX) salvo en pantallas anchas: nunca se corta una palabra. */
+/* Título: en una fila cuando entra entero, si no en dos renglones (EDU / ALEX). Nunca se corta una palabra.
+   - móvil (<600px): dos renglones
+   - 600–1039px (el tablero va debajo): una fila que ocupa el ancho disponible
+   - 1040–1439px (el tablero va al lado): dos renglones
+   - ≥1440px: una fila */
 .sign h1 { display: flex; flex-direction: column; gap: 0.08em; margin: 0; font-size: clamp(3rem, 21vw, 5.5rem); line-height: 1; font-weight: 800; text-transform: uppercase; perspective: 700px; }
 .sign h1 .word { display: flex; gap: 0.08em; }
 .sign h1 em { font-style: normal; }
+@media (min-width: 600px) and (max-width: 1039px) {
+  .sign h1 { flex-direction: row; font-size: min(7rem, calc((100vw - 2 * var(--pad)) / 6.6)); }
+}
 @media (min-width: 1440px) { .sign h1 { flex-direction: row; font-size: 7rem; } }
 .flap {
   position: relative; display: inline-grid; place-items: center; width: 0.82em; height: 1.08em; border-radius: 0.08em;
