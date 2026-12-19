@@ -20,11 +20,9 @@ export function renderMetro(data: LinksData): string {
   const groups = groupLinks({ ...data, links: data.links.filter((l) => !l.status) });
   if (groups.length === 0) throw new Error("links.json no contiene enlaces");
   const pinned = data.links.filter((l) => l.nav);
-  const total = groups.reduce((n, g) => n + g.links.length, 0);
 
   return `
-    <header class="sign">
-      <div class="sign-row">
+    <nav class="sign-row" aria-label="Cuenta">
         <span class="sign-actions">
           <a href="#contacto" data-open-contact>${renderIcon("mail")}<span>Contacto</span></a>
           <a href="${AUTH_URL}" class="is-strong">${renderIcon("log-in")}<span>Ingresar</span></a>
@@ -34,16 +32,34 @@ export function renderMetro(data: LinksData): string {
             ? `<a class="sign-status" href="${escapeHtml(status.url)}" target="_blank" rel="noopener noreferrer"${status.desc ? ` title="${escapeHtml(status.desc)}"` : ""}><i aria-hidden="true"></i>${escapeHtml(status.title)}</a>`
             : ""
         }
-      </div>
+    </nav>
+
+    <header class="sign">
       <h1 id="site-title" aria-label="EduAlex"><span class="word">${flapLetters("Edu", 0)}</span><em class="word">${flapLetters("Alex", 3)}</em></h1>
-      <p class="sign-sub">${renderIcon("train-front")} ${escapeHtml(data.name)} · <span data-today></span></p>
+      ${
+        pinned.length
+          ? `<aside class="board" aria-labelledby="board-title">
+        <p class="board-head"><span id="board-title">${renderIcon("pin")} Ancladas</span><time data-clock aria-hidden="true">--:--</time></p>
+        <ol>
+          ${pinned
+            .map(
+              (l, i) => `
+          <li style="--r: ${i}">
+            <a href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer" style="--c: ${escapeHtml(l.color ?? "#f5b400")}">
+              <span class="board-ico">${renderIcon(l.icon)}</span>
+              <span class="board-body"><b>${escapeHtml(l.title)}</b>${l.desc ? `<small>${escapeHtml(l.desc)}</small>` : ""}</span>
+              <span class="board-go">${renderIcon("arrow-up-right")}</span>
+            </a>
+          </li>`,
+            )
+            .join("")}
+        </ol>
+      </aside>`
+          : ""
+      }
     </header>
 
     <div class="rail">
-      <label class="find">
-        ${renderIcon("search")}
-        <input type="search" id="q" placeholder="Buscar en ${total} entradas…" autocomplete="off" aria-keyshortcuts="/" aria-label="Buscar enlaces" />
-      </label>
       <nav class="legend" aria-label="Líneas">
         ${groups
           .map(
@@ -55,23 +71,6 @@ export function renderMetro(data: LinksData): string {
     </div>
 
     <main class="net" id="enlaces" aria-labelledby="site-title">
-      ${
-        pinned.length
-          ? `<section class="terminals" aria-label="Ancladas">
-        ${pinned
-          .map(
-            (l) => `
-          <a class="terminal" href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer" style="--c: ${escapeHtml(l.color ?? "#111")}">
-            <span class="terminal-ico">${renderIcon(l.icon)}</span>
-            <span class="terminal-body"><b>${escapeHtml(l.title)}</b>${l.desc ? `<small>${escapeHtml(l.desc)}</small>` : ""}</span>
-            <span class="terminal-go">${renderIcon("arrow-up-right")}</span>
-          </a>`,
-          )
-          .join("")}
-      </section>`
-          : ""
-      }
-
       ${groups
         .map(
           (g) => `
@@ -94,7 +93,6 @@ export function renderMetro(data: LinksData): string {
         </section>`,
         )
         .join("")}
-      <p class="empty" id="empty" role="status" hidden>Sin resultados. Probá con otra palabra.</p>
       <button type="button" class="contact-open" data-open-contact>${renderIcon("mail")}<span>Contacto</span></button>
     </main>
 
