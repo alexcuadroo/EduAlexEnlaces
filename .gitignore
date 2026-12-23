@@ -4,3 +4,4 @@ dist/
 public/contact.config.php
 scripts/
 .agents/
+.claude/
