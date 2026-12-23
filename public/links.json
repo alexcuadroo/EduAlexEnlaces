@@ -25,6 +25,7 @@
       "icon": "book-open",
       "color": "#818cf8",
       "desc": "Material didáctico, guías y más para el aula.",
+      "category": "Aula",
       "nav": true
     },
     {
