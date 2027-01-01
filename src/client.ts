@@ -64,24 +64,3 @@ export function initContact(): void {
     }
   });
 }
-
-/** Marca con `aria-current` el enlace del índice cuya sección está a la vista. */
-export function initScrollSpy(navSelector: string, rootMargin = "-35% 0px -60% 0px"): void {
-  const links = Array.from(document.querySelectorAll<HTMLAnchorElement>(`${navSelector} a[href^="#"]`));
-  if (links.length === 0 || !("IntersectionObserver" in window)) return;
-  const byId = new Map(links.map((a) => [a.getAttribute("href")!.slice(1), a]));
-  const observer = new IntersectionObserver(
-    (entries) => {
-      for (const entry of entries) {
-        if (!entry.isIntersecting) continue;
-        for (const a of links) a.removeAttribute("aria-current");
-        byId.get(entry.target.id)?.setAttribute("aria-current", "true");
-      }
-    },
-    { rootMargin },
-  );
-  for (const id of byId.keys()) {
-    const el = document.getElementById(id);
-    if (el) observer.observe(el);
-  }
-}

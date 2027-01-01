@@ -6,34 +6,14 @@ export interface LinkItem {
   title: string;
   url: string;
   icon: string;
-  color?: string;
   desc?: string;
-  category?: string;
-  /** Ancla el link arriba como app destacada. Si además tiene `category`, aparece también en su categoría (y el buscador lo encuentra). */
-  nav?: boolean;
-  /** Enlace a la página de estado de los servicios. Metro lo muestra como indicador en el cartel, no como estación. */
+  /** Enlace a la página de estado de los servicios: va como indicador en la barra, no como estación. */
   status?: boolean;
-}
-
-export interface CategoryItem {
-  name: string;
-  icon?: string;
-  color?: string;
-  pinned?: boolean;
 }
 
 export interface LinksData {
   avatar?: string;
   name: string;
-  categories?: CategoryItem[];
-  links: LinkItem[];
-}
-
-export interface CategoryGroup {
-  id: string;
-  name: string;
-  icon: string;
-  color?: string;
   links: LinkItem[];
 }
 
@@ -54,40 +34,35 @@ export function escapeHtml(value: string): string {
   });
 }
 
-export function normalize(value: string): string {
-  return value
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "");
-}
+/** Medidas del plano de escritorio, en unidades del viewBox. */
+const MAP = { width: 1180, height: 450, high: 190, low: 290, bend: 16 };
 
-export function slugify(value: string): string {
-  return normalize(value)
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-}
-
-export function groupLinks(data: LinksData): CategoryGroup[] {
-  const groups = new Map<string, CategoryGroup>();
-
-  for (const category of data.categories ?? []) {
-    const name = category.name?.trim();
-    if (!name || groups.has(name)) continue;
-    groups.set(name, { id: slugify(name), name, icon: category.icon ?? "folder", color: category.color, links: [] });
-  }
-
-  for (const link of data.links) {
-    if (link.nav && !link.category?.trim()) continue;
-    const name = link.category?.trim() || "Todos";
-    let group = groups.get(name);
-    if (!group) {
-      group = { id: slugify(name), name, icon: "folder", links: [] };
-      groups.set(name, group);
+/**
+ * Plano de la línea: las estaciones van de a pares, un par arriba y otro abajo,
+ * unidos por tramos a 45°. La vía entra desde fuera de la pantalla y termina en la última estación.
+ */
+function planLine(count: number): { path: string; stops: { x: number; y: number; high: boolean }[] } {
+  const gap = MAP.width / count;
+  const stops = Array.from({ length: count }, (_, i) => {
+    const high = Math.floor(i / 2) % 2 === 0;
+    return { x: (i + 0.5) * gap, y: high ? MAP.high : MAP.low, high };
+  });
+  const { bend } = MAP;
+  const diag = bend * Math.SQRT1_2;
+  let path = `M-2000 ${stops[0].y}`;
+  stops.forEach((stop, i) => {
+    const prev = stops[i - 1];
+    if (prev && prev.y !== stop.y) {
+      const drop = stop.y - prev.y;
+      const dir = Math.sign(drop);
+      const from = (prev.x + stop.x - Math.abs(drop)) / 2;
+      const to = from + Math.abs(drop);
+      path +=
+        `H${from - bend}Q${from} ${prev.y} ${from + diag} ${prev.y + dir * diag}` +
+        `L${to - diag} ${stop.y - dir * diag}Q${to} ${stop.y} ${to + bend} ${stop.y}`;
     }
-    group.links.push(link);
-  }
-
-  return Array.from(groups.values()).filter((group) => group.links.length > 0);
+  });
+  return { path: `${path}H${stops[count - 1].x}`, stops };
 }
 
 /** Sección "Cartas" al final del índice. El form postea a contact.php (Resend en Hostinger). */
@@ -130,17 +105,16 @@ function flapLetters(word: string, offset: number): string {
  * Markup completo de la página (diseño "Metro"). Lo usa el navegador en dev y el
  * plugin de pre-render en build, así ambos quedan iguales.
  *
- * Cada categoría es una línea de color y cada enlace una estación.
- * En el móvil las líneas bajan verticales junto al pulgar; en escritorio corren
- * horizontales con los nombres inclinados, como un mapa de red de transporte.
- * Los enlaces anclados que también tienen categoría se marcan como combinación.
+ * Hay una sola línea y cada enlace es una estación. En escritorio la línea es un
+ * plano con quiebres a 45°; en el móvil baja vertical junto al pulgar.
+ * El tren lo dibuja y lo mueve train.ts.
  */
 export function renderPage(data: LinksData): string {
-  // La página de estado no es una estación: va como indicador en el cartel.
   const status = data.links.find((l) => l.status);
-  const groups = groupLinks({ ...data, links: data.links.filter((l) => !l.status) });
-  if (groups.length === 0) throw new Error("links.json no contiene enlaces");
-  const pinned = data.links.filter((l) => l.nav);
+  const stations = data.links.filter((l) => !l.status);
+  if (stations.length === 0) throw new Error("links.json no contiene enlaces");
+  const { path, stops } = planLine(stations.length);
+  const cells = Math.max(...stations.map((l) => l.title.length));
 
   return `
     <nav class="sign-row" aria-label="Cuenta">
@@ -157,65 +131,33 @@ export function renderPage(data: LinksData): string {
 
     <header class="sign">
       <h1 id="site-title" aria-label="EduAlex"><span class="word">${flapLetters("Edu", 0)}</span><em class="word">${flapLetters("Alex", 3)}</em></h1>
-      ${
-        pinned.length
-          ? `<aside class="board" aria-labelledby="board-title">
-        <p class="board-head"><span id="board-title">${renderIcon("pin")} Estaciones destacadas</span><time data-clock aria-hidden="true">--:--</time></p>
-        <ol>
-          ${pinned
-            .map(
-              (l, i) => `
-          <li style="--r: ${i}">
-            <a href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer" style="--c: ${escapeHtml(l.color ?? "#f5b400")}">
-              <span class="board-ico">${renderIcon(l.icon)}</span>
-              <span class="board-body"><b>${escapeHtml(l.title)}</b>${l.desc ? `<small>${escapeHtml(l.desc)}</small>` : ""}</span>
-              <span class="board-go">${renderIcon("arrow-up-right")}</span>
-            </a>
-          </li>`,
-            )
-            .join("")}
-        </ol>
-      </aside>`
-          : ""
-      }
+      <div class="board" aria-hidden="true">
+        <time data-clock>--:--</time>
+        <span class="board-name" data-board>${flapLetters(stations[0].title.padEnd(cells), 3)}</span>
+      </div>
     </header>
 
-    <div class="rail">
-      <nav class="legend" aria-label="Líneas">
-        ${groups
-          .map(
-            (g) =>
-              `<a href="#${g.id}" style="--cat: ${escapeHtml(g.color ?? "#94a3b8")}"><b>${escapeHtml(g.name.charAt(0))}</b>${escapeHtml(g.name)}</a>`,
-          )
-          .join("")}
-      </nav>
-    </div>
-
     <main class="net" id="enlaces" aria-labelledby="site-title">
-      ${groups
-        .map(
-          (g) => `
-        <section class="line" data-group id="${g.id}" style="--cat: ${escapeHtml(g.color ?? "#94a3b8")}">
-          <h2><b>${escapeHtml(g.name.charAt(0))}</b><span>Línea ${escapeHtml(g.name)}</span></h2>
-          <ol style="--n: ${g.links.length}">
-            ${g.links
-              .map(
-                (l, i) => `
-              <li data-item class="${l.nav ? "is-x" : ""}" style="--k: ${i}">
-                <a href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer" style="--c: ${escapeHtml(l.color ?? "#111")}">
-                  <span class="hit" aria-hidden="true"></span>
-                  <span class="dot" aria-hidden="true"></span>
-                  <span class="name">${escapeHtml(l.title)}</span>
-                  ${l.desc ? `<span class="desc">${escapeHtml(l.desc)}</span>` : ""}
-                </a>
-              </li>`,
-              )
-              .join("")}
-          </ol>
-        </section>`,
-        )
-        .join("")}
-      <button type="button" class="contact-open" data-open-contact>${renderIcon("mail")}<span>Contacto</span></button>
+      <div class="map" style="--n: ${stations.length}; --ratio: ${MAP.width} / ${MAP.height}">
+        <svg class="track" viewBox="0 0 ${MAP.width} ${MAP.height}" aria-hidden="true"><path d="${path}" /></svg>
+        <svg class="train" aria-hidden="true"></svg>
+        <ol>
+          ${stations
+            .map((l, i) => {
+              const { x, y, high } = stops[i];
+              const left = ((x / MAP.width) * 100).toFixed(3);
+              const top = ((y / MAP.height) * 100).toFixed(3);
+              return `
+          <li class="${high ? "is-high" : "is-low"}" style="--x: ${left}%; --y: ${top}%">
+            <a href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer" data-station="${escapeHtml(l.title)}"${i === 0 ? ' class="is-here"' : ""}>
+              <span class="stop">${renderIcon(l.icon)}</span>
+              <span class="label"><b>${escapeHtml(l.title)}</b>${l.desc ? `<small>${escapeHtml(l.desc)}</small>` : ""}</span>
+            </a>
+          </li>`;
+            })
+            .join("")}
+        </ol>
+      </div>
     </main>
 
     <dialog class="contact-dialog" id="contact-dialog" aria-labelledby="contact-title">

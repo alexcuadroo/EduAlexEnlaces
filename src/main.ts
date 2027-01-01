@@ -1,7 +1,10 @@
 import "@fontsource-variable/archivo";
 import "./style.css";
-import { initContact, initScrollSpy, mount } from "./client";
+import { initBalls } from "./balls";
+import { initContact, mount } from "./client";
+import { flipTo } from "./flap";
 import { renderPage } from "./render";
+import { initTrain } from "./train";
 
 /** Reloj del tablero de salidas: se actualiza al cambiar el minuto. */
 function initClock(): void {
@@ -17,7 +20,7 @@ function initClock(): void {
   }, (60 - new Date().getSeconds()) * 1000);
 }
 
-/** Contacto en un modal: lo abren el botón del cartel y el del final (o entrar con #contacto). */
+/** Contacto en un modal: lo abre el botón de la barra (o entrar con #contacto). */
 function initContactDialog(): void {
   const dialog = document.getElementById("contact-dialog") as HTMLDialogElement | null;
   if (!dialog) return;
@@ -37,43 +40,34 @@ function initContactDialog(): void {
   if (location.hash === "#contacto") open();
 }
 
-/** Al pasar el mouse por una letra del título, gira como un cartel de aeropuerto y vuelve a caer en sí misma. */
+/** Al pasar el mouse por una letra del título, gira y vuelve a caer en sí misma. */
 function initFlapHover(): void {
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const glyphs = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
   for (const flap of Array.from(document.querySelectorAll<HTMLElement>("#site-title .flap"))) {
-    const face = flap.firstElementChild as HTMLElement | null;
-    if (!face) continue;
-    const letter = face.textContent ?? "";
-    let spinning = false;
+    const letter = flap.textContent ?? "";
     flap.addEventListener("pointerenter", () => {
-      if (spinning || flap.getAnimations().some((a) => a.playState === "running")) return; // ya gira o aún entra
-      spinning = true;
-      const steps = 6;
-      let step = 0;
-      const next = (): void => {
-        step += 1;
-        const last = step >= steps;
-        face.textContent = last ? letter : glyphs[Math.floor(Math.random() * glyphs.length)];
-        const duration = last ? 240 : 70;
-        face.animate(
-          [{ transform: "rotateX(90deg)" }, { transform: "rotateX(-12deg)", offset: 0.7 }, { transform: "none" }],
-          { duration, easing: "ease-out" },
-        );
-        setTimeout(() => (last ? (spinning = false) : next()), duration);
-      };
-      next();
+      if (flap.getAnimations().some((a) => a.playState === "running")) return; // todavía está entrando
+      flipTo(flap, letter);
     });
   }
+}
+
+/** El cartel chico muestra el nombre de la estación donde está el tren. */
+function initBoard(): (name: string) => void {
+  const cells = Array.from(document.querySelectorAll<HTMLElement>("[data-board] .flap"));
+  return (name) => {
+    const padded = name.padEnd(cells.length);
+    cells.forEach((cell, i) => flipTo(cell, padded[i], i * 25));
+  };
 }
 
 async function init(): Promise<void> {
   if (!(await mount(".net", renderPage))) return;
   initClock();
   initFlapHover();
+  initTrain(initBoard());
+  initBalls();
   initContact();
   initContactDialog();
-  initScrollSpy(".legend", "-30% 0px -55% 0px");
 }
 
 init();

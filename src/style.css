@@ -1,11 +1,12 @@
-/* EduAlex • Enlaces — diseño "Metro": mapa de red: líneas de color, estaciones y un cartel de salidas como título. */
+/* EduAlex • Enlaces — diseño "Metro": mapa de red: una sola línea, sus estaciones y un cartel de salidas como título. */
 :root {
   --paper: #f6f5f1;
   --ink: #111214;
   --muted: #5b5f66;
   --sign: #15171b;
   --font: "Archivo Variable", "Helvetica Neue", Arial, sans-serif;
-  --track: 8px;
+  --line: #f5b400;
+  --track: 12px;
   --bar: calc(60px + env(safe-area-inset-top)); /* alto de la barra fija */
   --pad: 1.25rem;
   color-scheme: light;
@@ -13,16 +14,11 @@
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; scrollbar-width: thin; scrollbar-color: var(--ink) var(--paper); }
 body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--font); -webkit-tap-highlight-color: transparent; }
+#app { overflow-x: clip; } /* la vía entra desde fuera de la pantalla */
 a { color: inherit; text-decoration: none; }
 svg { width: 1em; height: 1em; flex: none; }
 [hidden] { display: none !important; }
 :focus-visible { outline: 3px solid #f5b400; outline-offset: 3px; border-radius: 6px; }
-
-/* El color de cada línea sale del pastel de la categoría, llevado a un tono fuerte y legible. */
-[style*="--cat"] { --line: var(--cat); }
-@supports (color: oklch(from red l c h)) {
-  [style*="--cat"] { --line: oklch(from var(--cat) 0.56 calc(c * 2.6 + 0.06) h); }
-}
 
 /* Cartel */
 /* Barra fija: Contacto, Ingresar y Status siempre a mano. Es la continuación del cartel. */
@@ -53,18 +49,10 @@ svg { width: 1em; height: 1em; flex: none; }
 .sign-actions a.is-strong { background: #f5b400; color: var(--sign); box-shadow: none; }
 
 /* Título split-flap: cada letra es una ficha que gira y cae en su lugar (transform/opacity, una vez). */
-/* Título: en una fila cuando entra entero, si no en dos renglones (EDU / ALEX). Nunca se corta una palabra.
-   - móvil (<600px): dos renglones
-   - 600–1039px (el tablero va debajo): una fila que ocupa el ancho disponible
-   - 1040–1439px (el tablero va al lado): dos renglones
-   - ≥1440px: una fila */
-.sign h1 { display: flex; flex-direction: column; gap: 0.08em; margin: 0; font-size: clamp(3rem, 21vw, 5.5rem); line-height: 1; font-weight: 800; text-transform: uppercase; perspective: 700px; }
+/* Siempre en una fila: las siete fichas miden 6,22em de ancho. */
+.sign h1 { display: flex; gap: 0.08em; margin: 0; font-size: min(7rem, calc((100vw - 2 * var(--pad)) / 6.3)); line-height: 1; font-weight: 800; text-transform: uppercase; perspective: 700px; }
 .sign h1 .word { display: flex; gap: 0.08em; }
 .sign h1 em { font-style: normal; }
-@media (min-width: 600px) and (max-width: 1039px) {
-  .sign h1 { flex-direction: row; font-size: min(7rem, calc((100vw - 2 * var(--pad)) / 6.6)); }
-}
-@media (min-width: 1440px) { .sign h1 { flex-direction: row; font-size: 7rem; } }
 .flap {
   position: relative; display: inline-grid; place-items: center; width: 0.82em; height: 1.08em; border-radius: 0.08em;
   background: linear-gradient(#2a2d33 50%, #23262b 50%); box-shadow: inset 0 -1px 0 rgba(255,255,255,.06), 0 2px 0 #000;
@@ -80,92 +68,42 @@ svg { width: 1em; height: 1em; flex: none; }
   100% { opacity: 1; transform: none; }
 }
 
-/* Riel fijo (móvil/tablet): atajos a cada línea, justo debajo de la barra. */
-.rail {
-  position: sticky; top: var(--bar); z-index: 10; display: grid; gap: 0.6rem; padding: 0.75rem 1.25rem;
-  background: rgba(246, 245, 241, 0.97); box-shadow: 0 1px 0 rgba(0,0,0,.08);
-}
-.legend { display: flex; gap: 0.4rem; overflow-x: auto; scrollbar-width: none; margin-inline: -1.25rem; padding-inline: 1.25rem; }
-.legend::-webkit-scrollbar { display: none; }
-.legend a {
-  flex: none; display: inline-flex; align-items: center; gap: 0.45rem; height: 36px; padding: 0 0.85rem 0 0.3rem; border-radius: 999px;
-  background: #fff; font-size: 0.88rem; font-weight: 650; box-shadow: inset 0 0 0 1.5px rgba(0,0,0,.12);
-}
-.legend a[aria-current] { background: var(--line); color: #fff; box-shadow: none; }
-.legend b, .line h2 b {
-  display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--line); color: #fff;
-  font-size: 0.85rem; font-weight: 800;
-}
-.legend a[aria-current] b { background: #fff; color: var(--line); }
+/* Cartel chico (solo escritorio): la hora y la estación donde está el tren. */
+.board { display: none; }
 
-.net { max-width: 1180px; margin: 0 auto; padding: 1.25rem 1.25rem 4rem; }
+.net { max-width: 1180px; margin: 0 auto; padding: 0 var(--pad) 4rem; }
 
-/* Tablero de salidas (ancladas): al lado del título en PC, debajo en el móvil.
-   Las filas "caen" como fichas al cargar (rotateX + opacity, una vez). */
-.board { border-radius: 16px; background: #0d0e11; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); overflow: hidden; perspective: 800px; }
-.board-head {
-  display: flex; align-items: center; justify-content: space-between; margin: 0; padding: 0.7rem 1rem;
-  font-size: 0.75rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(255,255,255,.6);
-  border-bottom: 1px solid rgba(255,255,255,.08);
+/* La línea — móvil y tablet: baja vertical desde el cartel. */
+.map { --stop: 52px; position: relative; }
+.map ol { list-style: none; margin: 0; padding: 52px 0 0; }
+.map .track { display: none; }
+.map .train { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.car { fill: var(--sign); }
+.car-window { fill: #fff; }
+.car-light { fill: var(--line); }
+.map li { position: relative; }
+.map li::before { /* tramo de vía de esta estación */
+  content: ""; position: absolute; z-index: -1; left: calc((var(--stop) - var(--track)) / 2); top: 0; bottom: -1px; width: var(--track); background: var(--line);
 }
-.board-head { gap: 0.75rem; }
-.board-head span { display: inline-flex; align-items: center; gap: 0.4rem; min-width: 0; white-space: nowrap; }
-.board-head svg { color: #f5b400; }
-.board-head time { font-size: 0.95rem; letter-spacing: 0.04em; color: #f5b400; font-variant-numeric: tabular-nums; }
-.board ol { list-style: none; margin: 0; padding: 0; }
-.board li { animation: row-in 0.6s cubic-bezier(.3,.9,.3,1) backwards; animation-delay: calc(var(--r) * 110ms + 0.85s); transform-origin: 50% 0; }
-.board li + li { border-top: 1px solid rgba(255,255,255,.06); }
-@keyframes row-in { 0% { opacity: 0; transform: rotateX(-90deg); } 60% { opacity: 1; transform: rotateX(12deg); } 100% { opacity: 1; transform: none; } }
-.board a { display: flex; align-items: center; gap: 0.85rem; padding: 0.8rem 1rem; transition: background 0.15s; }
-.board a:hover { background: rgba(255,255,255,.05); }
-.board-ico { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 11px; background: var(--c); font-size: 1.25rem; color: #fff; }
-.board-body { flex: 1; min-width: 0; display: grid; gap: 0.15rem; }
-.board-body b { font-size: 1.1rem; }
-.board-body small { color: rgba(255,255,255,.65); font-size: 0.82rem; line-height: 1.35; }
-.board-go { opacity: 0.5; transition: transform 0.2s cubic-bezier(.3,1.5,.5,1), opacity 0.15s; }
-.board a:hover .board-go { opacity: 1; transform: translate(3px, -3px); }
-
-/* Líneas — móvil: vertical */
-.line { margin-bottom: 2.2rem; scroll-margin-top: 9rem; }
-.line h2 { display: flex; align-items: center; gap: 0.6rem; margin: 0 0 0.6rem; font-size: 1.5rem; font-weight: 800; letter-spacing: -0.01em; }
-.line h2 b { width: 40px; height: 40px; font-size: 1.15rem; }
-.line ol { position: relative; list-style: none; margin: 0; padding: 0; }
-.line ol::before { /* la vía, dibujada de arriba hacia abajo */
-  content: ""; position: absolute; left: calc(20px - var(--track) / 2); top: 26px; bottom: 26px; width: var(--track);
-  border-radius: var(--track); background: var(--line); transform-origin: top; animation: track-y 0.8s 0.2s cubic-bezier(.6,0,.2,1) backwards;
+.map li:first-child::before { top: -52px; }
+.map li:last-child::before { bottom: 50%; }
+.map { isolation: isolate; }
+.map li a { position: relative; display: grid; grid-template-columns: var(--stop) 1fr; column-gap: 1rem; align-items: center; min-height: 92px; }
+.stop {
+  display: grid; place-items: center; width: var(--stop); height: var(--stop); border-radius: 50%; background: #fff; color: var(--ink);
+  font-size: 1.4rem; box-shadow: inset 0 0 0 4px var(--sign); transition: background 0.15s, color 0.15s, transform 0.25s cubic-bezier(.3,1.6,.5,1);
 }
-@keyframes track-y { from { transform: scaleY(0); } }
-.line li a {
-  position: relative; display: grid; grid-template-columns: 40px 1fr; column-gap: 0.75rem; align-items: center;
-  min-height: 52px; padding: 0.35rem 0;
+.is-here .stop { background: var(--sign); color: var(--line); }
+.map li a:active .stop { transform: scale(0.94); }
+.label { display: grid; gap: 0.2rem; }
+.label b { font-size: 1.25rem; font-weight: 750; letter-spacing: -0.01em; }
+.label small { font-size: 0.9rem; line-height: 1.35; color: var(--muted); text-wrap: pretty; }
+@media (hover: hover) {
+  .map li a:hover .stop { transform: scale(1.1); }
+  .map li a:hover b { text-decoration: underline; text-decoration-thickness: 3px; text-decoration-color: var(--line); text-underline-offset: 4px; }
 }
-.dot {
-  grid-row: span 2; justify-self: center; width: 22px; height: 22px; border-radius: 50%; background: #fff;
-  box-shadow: inset 0 0 0 5px var(--line); transition: transform 0.2s cubic-bezier(.3,1.6,.5,1);
-  animation: pop 0.4s cubic-bezier(.3,1.6,.5,1) backwards; animation-delay: calc(var(--k) * 60ms + 0.35s);
-}
-@keyframes pop { from { scale: 0; } }
-.is-x .dot { /* combinación: también está anclada arriba */
-  width: 30px; height: 30px; box-shadow: inset 0 0 0 4px var(--ink), inset 0 0 0 7px #fff, inset 0 0 0 30px var(--line);
-}
-.name { font-size: 1.12rem; font-weight: 700; }
-.desc { display: none; grid-column: 2; font-size: 0.88rem; color: var(--muted); line-height: 1.35; }
-.line li a:hover .dot, .line li a:focus-visible .dot { transform: scale(1.3); }
-.line li a:active .name { color: var(--line); }
-.hit { display: none; } /* zona sensible del enlace (solo escritorio) */
-
 
 /* Cartas: panel de información de la estación */
-/* Botón de contacto al final del recorrido */
-.contact-open {
-  display: flex; align-items: center; justify-content: center; gap: 0.6rem; margin: 2.5rem auto 0; height: 56px; padding: 0 1.6rem 0 0.5rem;
-  border: 0; border-radius: 999px; cursor: pointer; font: 750 1.05rem var(--font); background: var(--sign); color: #fff;
-  transition: transform 0.2s cubic-bezier(.3,1.5,.5,1);
-}
-.contact-open svg { box-sizing: content-box; padding: 0.55rem; border-radius: 50%; background: #f5b400; color: var(--sign); font-size: 1.15rem; }
-.contact-open:hover { transform: translateY(-3px); }
-.contact-open:active { transform: scale(0.97); }
-
 /* Modal de contacto: cartel negro arriba (como el encabezado) y el formulario abajo.
    En el móvil sube como hoja desde abajo; en escritorio aparece al centro. Solo transform/opacity. */
 .contact-dialog {
@@ -214,79 +152,50 @@ svg { width: 1em; height: 1em; flex: none; }
   .contact-form { grid-template-columns: 1fr; }
   .sign-actions a span { display: none; }
   .sign-actions a { width: 36px; padding: 0; justify-content: center; }
-  .line h2 { font-size: 1.3rem; }
-  }
-
-/* Tablet: aparece la descripción bajo cada estación. */
-@media (min-width: 700px) {
-  .desc { display: block; }
-  :root { --pad: 2rem; }
-  .rail { padding-inline: 2rem; }
-  .legend { margin: 0; padding: 0; }
-  .net { padding-inline: 2rem; }
 }
 
-/* Escritorio: las líneas corren horizontales y los nombres van inclinados como en un mapa. */
+@media (min-width: 700px) { :root { --pad: 2rem; } }
+
+/* Escritorio: la línea es un plano con quiebres a 45°; cada estación se ubica con --x y --y. */
 @media (min-width: 1040px) {
-  :root { --pad: max(2rem, calc((100vw - 1180px) / 2 + 2rem)); }
-  .sign { grid-template-columns: auto minmax(320px, 440px); justify-content: space-between; align-items: center; column-gap: 3rem; padding-bottom: 2.2rem; }
-  .sign h1 { margin: 0.4rem 0 0; }
-  .line { margin-bottom: 3rem; }
-  .line h2 { margin-bottom: 0; }
-  /* La vía se arma con un tramo por estación (de la anterior a esta) y queda siempre recta:
-     el hover lo marcan la estación y su nombre, no la línea. */
-  .line ol { --w: 156px; display: grid; grid-template-columns: repeat(var(--n), var(--w)); padding: 132px 0 0 6px; height: 215px; }
-  .line ol::before { display: none; }
+  :root { --pad: max(2rem, calc((100vw - 1180px) / 2)); }
+  .sign { grid-template-columns: auto auto; justify-content: space-between; align-items: end; padding-bottom: 2rem; }
+  .sign h1 { font-size: min(7rem, calc((100vw - 2 * var(--pad) - 25rem) / 6.3)); }
+  .board { display: grid; justify-items: end; gap: 0.6rem; }
+  .board time { font-size: 1.5rem; font-weight: 750; color: var(--line); font-variant-numeric: tabular-nums; }
+  .board-name { display: flex; gap: 0.08em; font-size: 2.5rem; line-height: 1; font-weight: 750; text-transform: uppercase; perspective: 500px; }
+  .board-name .flap > span { min-height: 1em; }
 
-  .line li a { display: flex; flex-direction: column; align-items: center; padding: 0; min-height: 0; }
-  .line li a::before { /* tramo de vía que llega a esta estación */
-    content: ""; position: absolute; z-index: 0; top: calc(11px - var(--track) / 2); left: calc(var(--w) / -2 - 2px);
-    width: calc(var(--w) + 4px); height: var(--track); border-radius: var(--track); background: var(--line);
-    transform-origin: 2px 50%; animation: seg-in 0.35s cubic-bezier(.6,0,.2,1) backwards; animation-delay: calc(var(--k) * 70ms + 0.15s);
+  .net { padding-inline: 2rem; max-width: calc(1180px + 4rem); }
+  .map { --stop: 60px; aspect-ratio: var(--ratio); margin-bottom: clamp(0rem, calc((1300px - 100vw) * 0.3), 4.5rem); } /* columnas angostas: textos más altos */
+  .map .track { display: block; position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .track path { fill: none; stroke: var(--line); stroke-width: 12; }
+  .map ol { position: absolute; inset: 0; padding: 0; }
+  .map li { position: absolute; left: var(--x); top: var(--y); }
+  .map li::before { display: none; }
+  .map li a {
+    position: absolute; left: 0; translate: -50% 0; width: calc((min(100vw, 1244px) - 4rem) / var(--n)); min-height: 0;
+    display: flex; flex-direction: column; align-items: center; gap: 0.75rem; text-align: center;
   }
-  @keyframes seg-in { from { scale: 0 1; } }
-  .line li:first-child a::before { left: calc(50% - 28px); width: 30px; } /* punta inicial */
-  .line li:last-child a::after { /* punta final */
-    content: ""; position: absolute; z-index: 0; top: calc(11px - var(--track) / 2); left: calc(50% - 2px);
-    width: 30px; height: var(--track); border-radius: var(--track); background: var(--line); transform-origin: 2px 50%;
-    animation: seg-in 0.3s cubic-bezier(.6,0,.2,1) backwards; animation-delay: calc(var(--k) * 70ms + 0.3s);
-  }
-
-  /* Zona sensible dentro del enlace: toda la columna de la estación, incluido el nombre inclinado.
-     Así el hover solo aparece donde ya se puede hacer clic. */
-  .hit { display: block; position: absolute; z-index: 2; left: calc(50% - var(--w) / 2); width: var(--w); top: -125px; height: 175px; }
-
-  .dot { position: relative; z-index: 1; transition: transform 0.25s cubic-bezier(.3,1.6,.5,1); }
-  .dot::after { /* aro que se abre desde la estación */
-    content: ""; position: absolute; inset: -6px; border-radius: 50%; box-shadow: 0 0 0 3px var(--line);
-    opacity: 0; scale: 0.6; transition: opacity 0.2s, scale 0.3s cubic-bezier(.3,1.6,.5,1);
-  }
-  .line li a:is(:hover, :focus-visible) .dot { transform: scale(1.25); }
-  .line li a:is(:hover, :focus-visible) .dot::after { opacity: 0.35; scale: 1; }
-  .name {
-    position: absolute; left: calc(50% + 2px); bottom: calc(100% + 10px); white-space: nowrap; font-size: 1.05rem;
-    transform-origin: 0 100%; rotate: -38deg; transition: translate 0.25s cubic-bezier(.3,1.4,.5,1), color 0.15s;
-  }
-  .line li a:is(:hover, :focus-visible) .name { color: var(--line); translate: 5px -4px; } /* se corre sobre su diagonal */
-  .desc {
-    position: absolute; top: 40px; left: 50%; width: 220px; padding: 0.6rem 0.75rem; border-radius: 10px;
-    background: var(--sign); color: #fff; font-size: 0.82rem; z-index: 3; pointer-events: none;
-    opacity: 0; transform: translate(-50%, -6px); transition: opacity 0.15s, transform 0.2s;
-  }
-  .line li a:is(:hover, :focus-visible) .desc { opacity: 1; transform: translate(-50%, 0); transition-delay: 0.08s; }
+  .map .is-low a { top: calc(var(--stop) / -2); }
+  .map .is-high a { bottom: calc(var(--stop) / -2); flex-direction: column-reverse; }
+  .stop { flex: none; font-size: 1.6rem; }
+  .label { padding-inline: 0.4rem; }
+  .label small { font-size: 0.875rem; text-wrap: balance; }
   .contact-dialog { width: min(640px, calc(100vw - 2rem)); margin: auto; border-radius: 22px; box-shadow: 0 30px 80px rgba(0,0,0,.35); }
   .contact-dialog[open] { animation-name: dialog-in; }
   @keyframes dialog-in { from { opacity: 0; transform: translateY(16px) scale(0.96); } }
-  .rail { display: none; } /* en PC el mapa ya se ve entero: los atajos sobran */
 }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
   html { scroll-behavior: auto; }
 }
-@media (min-width: 1040px) { .is-x .dot { margin-top: -4px; margin-bottom: -4px; } }
-/* Pantallas muy angostas (≤360px): "Estaciones destacadas" entra junto al reloj sin pisarlo. */
-@media (max-width: 360px) {
-  .board-head { letter-spacing: 0.06em; padding-inline: 0.85rem; }
-  .board-head span svg { display: none; }
+
+/* Pelotitas: caen donde se hace clic en un lugar vacío (balls.ts). Nunca tapan un clic. */
+.balls { position: fixed; inset: 0; z-index: 15; overflow: hidden; pointer-events: none; }
+.ball {
+  position: absolute; left: 0; top: 0; display: grid; place-items: center; border-radius: 50%; background: #fff;
+  box-shadow: inset 0 0 0 2px currentColor; will-change: transform;
 }
+.ball svg { width: 52%; height: 52%; }
